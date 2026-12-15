@@ -91,3 +91,49 @@
         margin: 0 auto 0.5rem auto;
     }
 }
+
+@media print {
+    /* Ocultar el formato viejo de receta para no duplicar la impresión */
+    #zonaReceta {
+        display: none !important;
+    }
+
+    /* Ocultar todo el contenido de la página */
+    body * {
+        visibility: hidden !important;
+    }
+    
+    /* Hacer visible únicamente la caja de la receta y sus contenidos */
+    #modalReceta, 
+    #recetaImprimible, 
+    #recetaImprimible * {
+        visibility: visible !important;
+    }
+    
+    /* Posicionar el modal de receta al inicio de la hoja */
+    #modalReceta {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        background: transparent !important;
+        display: block !important;
+    }
+
+    #recetaImprimible {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Ocultar los botones de la modal al imprimir */
+    .modal-footer, 
+    .close-modal {
+        display: none !important;
+        visibility: hidden !important;
+    }
+}

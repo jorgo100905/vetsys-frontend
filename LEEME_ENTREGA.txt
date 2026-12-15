@@ -1,0 +1,296 @@
+VetSys - Sistema de Gestion Veterinaria
+Entrega de codigo y aplicacion - Fase 4
+Actualizacion: 14 de diciembre de 2026
+Version de assets: 20261214-fase4
+
+CONTENIDO
+---------
+- Instalador de escritorio: VetSys-Setup-1.0.0.exe (Windows 10/11 x64).
+- Aplicacion Electron: electron-main.js, preload.js y package.json.
+- Servidor PyInstaller: vetsys-backend/run_server.py y vetsys-server.spec.
+- Frontend HTML/CSS/JavaScript en la raiz del proyecto.
+- Backend FastAPI y SQLAlchemy en vetsys-backend/.
+- Chart.js local en libs/chart.umd.min.js (incluye licencia).
+- README.md con instalacion, arquitectura, roles, seguridad y respaldos.
+- Scripts de respaldo: respaldar_db.py y programar_respaldo.ps1.
+- Asistente de primera ejecucion: setup.html / setup.js.
+- Verificacion de la fase: VERIFICACION_FASE4_2026-12-14.txt.
+- Documentacion tecnica y manual de usuario en el ZIP de documentacion.
+
+IMPORTANTE: esta entrega NO incluye vetsys.db ni .vetsys_secret. Ambos se
+crean en la computadora del cliente. Nunca distribuyas una base con datos de
+prueba ni el secreto JWT de otra instalacion. El instalador tampoco borra los
+datos del usuario al desinstalar.
+
+REQUISITOS
+----------
+Usuario final:
+- Windows 10 u 11 de 64 bits.
+- No requiere Python, Node.js ni conexion a Internet.
+- El instalador es por usuario y no requiere privilegios de administrador.
+
+Desarrollo y compilacion:
+- Python 3.10 o superior (probado con 3.13.7).
+- Node.js 22.12 o superior y npm (probado con Node 26.15.0 y npm 11.21.3).
+- PyInstaller 6.x (requirements-desktop.txt).
+- Navegador moderno para el modo web de desarrollo.
+- python-multipart (incluido en requirements.txt) para restaurar archivos.
+
+INSTALACION PARA EL USUARIO FINAL
+---------------------------------
+1. Ejecuta VetSys-Setup-1.0.0.exe.
+2. Elige la carpeta de instalacion. El instalador crea accesos directos en el
+   escritorio y en el menu Inicio.
+3. Abre VetSys. Electron reserva un puerto libre, inicia el servidor local,
+   espera GET /api/health y muestra el login en una ventana maximizada.
+4. La primera vez, el login redirige al asistente de configuracion inicial.
+5. Al cerrar la ventana, el servidor se detiene. El puerto cambia en el
+   siguiente arranque.
+
+El instalador no esta firmado digitalmente. Windows puede mostrar SmartScreen;
+usa "Mas informacion > Ejecutar de todas formas" solo si el archivo proviene de
+la entrega oficial y su SHA-256 coincide con el publicado.
+
+DATOS DEL USUARIO
+-----------------
+Todos los datos se guardan en:
+  %LOCALAPPDATA%\VetSys\Data\
+
+  vetsys.db                 Base SQLite.
+  .vetsys_secret            Secreto JWT local.
+  respaldos\                Respaldos manuales y automaticos.
+  vetsys-server.log         Registro del backend.
+  vetsys-electron.log       Registro de arranque y cierre de Electron.
+  electron\                 Cache y sesion de Chromium/Electron.
+
+Una actualizacion sobre la misma instalacion conserva estos archivos. La
+desinstalacion no borra %LOCALAPPDATA%\VetSys\Data.
+
+INSTALACION SILENCIOSA (OPCIONAL)
+---------------------------------
+VetSys-Setup-1.0.0.exe /S /D=C:\Ruta\VetSys
+
+El parametro /D debe ir al final y sin comillas. La desinstalacion silenciosa:
+  "C:\Ruta\VetSys\Uninstall VetSys.exe" /S
+
+COMPILACION DEL INSTALADOR
+--------------------------
+Desde la raiz del proyecto:
+
+  npm install
+  python -m pip install -r vetsys-backend\requirements-desktop.txt
+  npm run build:server
+  npm run dist
+
+Resultado:
+  vetsys-backend\dist\vetsys-server.exe
+  dist\VetSys-Setup-1.0.0.exe
+
+El servidor se genera con PyInstaller en modo --onefile y sin consola. Electron
+Builder usa NSIS, instalacion por usuario y los iconos de build/.
+
+Para probar sin instalar:
+  npm run dist:dir
+  $env:LOCALAPPDATA = "$env:TEMP\VetSysSmoke"
+  .\dist\win-unpacked\VetSys.exe --smoke-test
+
+La prueba escribe %TEMP%\vetsys-smoke-test.json y valida el backend, la URL
+inyectada por el preload, la CORS desde file://, el login y el cierre.
+
+En desarrollo, npm start usa vetsys-server.exe si existe; si no, ejecuta
+python vetsys-backend\run_server.py.
+
+Si el proyecto esta dentro de OneDrive y electron-builder falla con EBUSY,
+cierra VetSys, espera a que termine la sincronizacion y reintenta. Tambien
+puedes compilar en una carpeta local:
+  .\node_modules\.bin\electron-builder.cmd --win nsis --x64 --config.directories.output="$env:TEMP\vetsys-dist"
+y copiar el instalador generado a dist.
+
+ARQUITECTURA DE ESCRITORIO
+--------------------------
+- Electron elige un puerto libre con el modulo net de Node.
+- El servidor recibe --host 127.0.0.1, --port <puerto> y --strict-port. Si el
+  puerto reservado no esta disponible, falla en vez de elegir otro.
+- Electron espera GET /api/health (200) antes de mostrar la ventana.
+- preload.js expone solo window.vetsysDesktop.apiUrl mediante contextBridge.
+  La ventana usa contextIsolation: true y nodeIntegration: false.
+- api.js usa la URL inyectada; en modo web conserva http://127.0.0.1:8000/api.
+- El servidor escucha solo en loopback. CORS acepta null y file:// de Electron,
+  ademas de localhost/127.0.0.1 en cualquier puerto.
+- Electron define VETSYS_DATA_DIR, VETSYS_DB_PATH, VETSYS_SECRET_FILE y
+  VETSYS_BACKUP_DIR bajo %LOCALAPPDATA%\VetSys\Data.
+- Al cerrar, Electron lee el PID real de server-runtime.json y termina el
+  proceso. Esto cubre el lanzador one-file de PyInstaller, que puede dejar vivo
+  un proceso hijo. Un segundo intento de cierre espera a que termine el
+  taskkill antes de salir.
+
+CAMBIOS PRINCIPALES DE LA FASE 4
+--------------------------------
+- Aplicacion de escritorio Electron con ventana maximizada y login local.
+- Servidor FastAPI empaquetado como vetsys-server.exe (PyInstaller one-file).
+- Puerto dinamico, health check, preload aislado y CORS para file://.
+- Datos, secreto, respaldos, logs y cache de Electron en una sola carpeta.
+- Instalador NSIS por usuario con accesos directos y desinstalacion segura.
+- Cierre garantizado del backend y limpieza de server-runtime.json.
+- Modo --smoke-test para validar la app empaquetada y el instalador.
+- Se conservan respaldos/restauracion, filtros de fecha, exportacion CSV,
+  Decimal, RBAC, auditoria, setup/login y la interfaz en espanol.
+
+FASE 3 (RESUMEN)
+----------------
+- Configuracion > Respaldos y Restauracion (solo ADMIN):
+  - GET /api/admin/respaldo descarga un .db consistente con la API de respaldo
+    de SQLite; funciona con cambios pendientes en el WAL.
+  - POST /api/admin/restaurar valida cabecera SQLite, PRAGMA integrity_check,
+    tablas/columnas de VetSys y la existencia de un administrador valido.
+  - Rechaza archivos con disparadores de base de datos.
+  - Antes de reemplazar la base crea un respaldo de seguridad
+    vetsys-pre-restauracion-AAAAMMDD-HHMMSS.db en la carpeta de respaldos.
+  - Si falla la restauracion, intenta recuperar la base anterior.
+  - Al restaurar incrementa tokenVersion; la interfaz cierra la sesion.
+- Filtros de fecha opcionales en GET /api/ventas y GET /api/consultas:
+  fecha_inicio=AAAA-MM-DD y fecha_fin=AAAA-MM-DD, extremos inclusivos.
+  Se conservan los alias fechaInicio/fechaFin por compatibilidad.
+- Reportes: selectores de fecha, resumen filtrado y boton Exportar CSV (Excel).
+- GET /api/reportes/exportar genera un CSV UTF-8 con BOM y separador ;,
+  compatible con Excel. Incluye resumen, ingresos por metodo de pago y detalle
+  de ventas. Las celdas se sanitizan contra inyeccion de formulas.
+- CORS expone Content-Disposition para conservar el nombre de descarga.
+
+FASE 2 (RESUMEN)
+----------------
+- Expedientes con edicion y baja logica.
+- La baja marca mascotas.activo = 0; el historial se conserva.
+- Precios y totales con Decimal en el backend y columnas NUMERIC(10, 2).
+- Migracion automatica e idempotente de bases anteriores.
+- Estilos extraidos a expedientes.css, reportes.css y hospitalizacion.css.
+
+PRIMERA EJECUCION
+-----------------
+No existen credenciales de demostracion. Si la tabla de usuarios esta vacia,
+el login redirige al asistente. El asistente registra:
+- Nombre, direccion, telefono, correo, responsable, cedula e IVA de la clinica.
+- Nombre, usuario y contrasena del primer administrador (rol ADMIN).
+- La contrasena se guarda con Argon2id.
+
+Despues de crear el administrador, el asistente responde 409 y no puede
+ejecutarse otra vez. Los demas usuarios se crean desde Configuracion.
+
+ROLES
+-----
+ADMIN: todos los modulos, incluyendo reportes, configuracion, usuarios,
+       respaldos y restauracion.
+VETERINARIO: dashboard, citas, expedientes, consulta, historial y hospitalizacion.
+RECEPCION: dashboard, citas y expedientes.
+INVENTARIO: dashboard e inventario.
+CAJERO: dashboard y punto de venta. Usa GET /api/pos/clientes, que solo devuelve
+        idMascota, mascotaNombre y duenoNombre. No puede leer expedientes,
+        telefonos, direcciones ni historial clinico.
+
+ARRANQUE WEB (DESARROLLO)
+-------------------------
+Backend:
+  cd vetsys-backend
+  python -m venv .venv
+  .venv\Scripts\activate
+  pip install -r requirements.txt
+  uvicorn main:app --host 127.0.0.1 --port 8000
+
+Frontend:
+  Desde la raiz del proyecto:
+  python -m http.server 8765 --bind 127.0.0.1
+  Abrir: http://127.0.0.1:8765/login.html
+
+API: http://127.0.0.1:8000
+Documentacion interactiva: http://127.0.0.1:8000/docs
+
+La base y el secreto se guardan automaticamente en
+%LOCALAPPDATA%\VetSys\Data. La carpeta se crea sola. No hay rutas de base ni
+credenciales hardcodeadas.
+
+MIGRACION DE DATOS EXISTENTES
+-----------------------------
+La base local de esta computadora ya fue migrada en:
+  %LOCALAPPDATA%\VetSys\Data\vetsys.db
+
+Los respaldos previos a cada fase estan en:
+  %LOCALAPPDATA%\VetSys\Data\respaldos
+
+La migracion de Fase 4 no cambia el esquema de forma destructiva. Para
+actualizar:
+1. Descarga un respaldo desde Configuracion o ejecuta respaldar_db.py.
+2. Instala la nueva version sobre la anterior (o sustituye el codigo).
+3. Inicia VetSys; las migraciones son idempotentes.
+4. Verifica los conteos y la integridad antes de continuar operando.
+
+Si necesitas volver atras, restaura el archivo .db desde Configuracion.
+La restauracion invalida todas las sesiones abiertas.
+
+RESPALDOS Y RESTAURACION
+------------------------
+Desde la interfaz (solo ADMIN):
+  Configuracion > Respaldos y Restauracion > Descargar respaldo (.db)
+
+Manual:
+  cd vetsys-backend
+  python respaldar_db.py
+
+Programacion diaria a las 22:00 (ejecutar una vez en PowerShell):
+  cd vetsys-backend
+  .\programar_respaldo.ps1
+
+Los respaldos automaticos se guardan en:
+  %LOCALAPPDATA%\VetSys\Data\respaldos
+
+Se verifica la integridad y se conservan los ultimos siete dias.
+
+La restauracion reemplaza la base actual. El servidor valida el archivo y crea
+primero un respaldo de seguridad. No cierres la ventana durante el proceso.
+Al terminar, todas las sesiones se invalidan y debes iniciar sesion de nuevo.
+
+VERIFICACION
+------------
+La Fase 4 se valido sin tocar la base real:
+- servidor empaquetado: health 200 en puerto libre;
+- CORS: Origin null y http://127.0.0.1:9999 permitidos; preflight correcto;
+- setup inicial, login, consulta de usuarios y respaldo .db con
+  integrity_check ok sobre una base temporal;
+- app Electron: URL del preload, health, formulario de login y titulo;
+- ventana normal: maximizada, login visible y cierre limpio;
+- cierre: taskkill del PID real, sin procesos huerfanos y runtime limpio;
+- instalador: instalacion silenciosa, accesos directos de escritorio/Inicio,
+  app instalada con smoke test, desinstalacion y datos conservados;
+- base real: integrity_check ok, WAL, 4 usuarios, 6 propietarios, 6 mascotas,
+  7 productos, 12 ventas, 2 consultas y 4 citas.
+
+La Fase 3 se valido con bases temporales:
+- setup vacio, login y rol ADMIN;
+- filtros fecha_inicio/fecha_fin y alias camelCase en ventas, consultas,
+  reportes y exportacion;
+- CSV con BOM, separador ; y proteccion contra formulas;
+- descarga de respaldo .db valida y restauracion con respaldo de seguridad;
+- rechazo de archivos invalidos y de bases con disparadores;
+- restauracion de una base legacy con migracion automatica;
+- invalidacion de tokens, nuevo login y auditoria RESTAURAR;
+- denegacion de respaldo/restauracion para rol CAJERO.
+
+PENDIENTES RECOMENDADOS
+-----------------------
+- Cambiar la contrasena temporal del administrador y guardarla de forma segura.
+  Borrar CREDENCIAL_ADMIN_TEMPORAL.txt despues de guardarla.
+- Revisar las contrasenas de las cuentas restantes y rotar las que provengan de
+  demostraciones anteriores.
+- Firmar digitalmente el instalador para evitar advertencias SmartScreen.
+- HTTPS y cookies HttpOnly con proteccion CSRF para acceso por red.
+- Autenticacion de dos factores y recuperacion de contrasena.
+- Pantalla de consulta de auditoria y restauracion controlada de bajas logicas.
+- Actualizacion automatica o canal de versiones (la Fase 4 instala manualmente).
+- Activar programar_respaldo.ps1 en la computadora de la clinica.
+
+DOCUMENTACION
+-------------
+El README.md de la raiz describe la instalacion, la arquitectura de Electron,
+la compilacion, la migracion, los respaldos y los cambios. Los manuales tecnico
+y de usuario se entregan por separado en el ZIP de documentacion de la Fase 4.
+La captura de configuracion puede mostrar la version previa; el texto describe
+la tarjeta de respaldos y restauracion.

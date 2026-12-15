@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="config.css?v=20261212-fase3">
+</head>
+<body>
+
+    <!-- BARRA LATERAL FIJA -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>🐾 VetSys</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <!-- Menú actualizado con Configuración -->
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261212-fase3">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261212-fase3" class="active config-nav-link">⚙️ Configuración</a>
+        </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="top-header">
+            <h2>⚙️ Configuración de la Clínica</h2>
+        </header>
+
+        <form id="formConfig">
+            
+            <!-- DATOS DE LA CLÍNICA -->
+            <div class="card">
+                <h3>🏥 Información General de la Clínica</h3>
+                <p class="config-intro">Estos datos aparecerán en el encabezado de los tickets de venta y recetas.</p>
+                
+                <div class="form-grid">
+                    <div class="form-group form-group-span-2">
+                        <label for="clinicaNombre">Nombre de la Clínica *</label>
+                        <input type="text" id="clinicaNombre" required>
+                    </div>
+                    <div class="form-group form-group-span-2">
+                        <label for="clinicaDireccion">Dirección Completa *</label>
+                        <input type="text" id="clinicaDireccion" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="clinicaTelefono">Teléfono de Contacto *</label>
+                        <input type="text" id="clinicaTelefono" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="clinicaCorreo">Correo Electrónico (Opcional)</label>
+                        <input type="email" id="clinicaCorreo">
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATOS DEL MÉDICO -->
+            <div class="card">
+                <h3>👨‍⚕️ Médico Responsable</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="medicoNombre">Nombre del Médico (Para firmas) *</label>
+                        <input type="text" id="medicoNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="medicoCedula">Cédula Profesional *</label>
+                        <input type="text" id="medicoCedula" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AJUSTES FINANCIEROS -->
+            <div class="card">
+                <h3>💵 Ajustes Financieros</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="impuestoIva">Porcentaje de IVA (%) *</label>
+                        <input type="number" step="1" id="impuestoIva" value="16" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="config-actions">
+                <button type="submit" class="btn btn-primary btn-guardar-config">💾 Guardar Configuración</button>
+            </div>
+        </form>
+        <!-- GESTIÓN DE USUARIOS Y ROLES -->
+        <div class="card usuarios-section">
+            <h3>👥 Control de Usuarios y Roles</h3>
+            <p class="text-muted">Administra el personal con acceso al sistema: administración, veterinaria, recepción, inventario y caja.</p>
+
+            <form id="formNuevoUsuario" class="usuarios-form-grid">
+                <div class="form-group">
+                    <label for="nuevoNombre">Nombre Completo *</label>
+                    <input type="text" id="nuevoNombre" placeholder="Ej. Dra. Ana López" required>
+                </div>
+                <div class="form-group">
+                    <label for="nuevoUsername">Usuario *</label>
+                    <input type="text" id="nuevoUsername" placeholder="Ej. alopez" required>
+                </div>
+                <div class="form-group">
+                    <label for="nuevoPassword">Contraseña *</label>
+                    <input type="password" id="nuevoPassword" placeholder="Mínimo 8 caracteres, letras y números" minlength="8" required>
+                </div>
+                <div class="form-group">
+                    <label for="nuevoRol">Rol *</label>
+                    <select id="nuevoRol" required>
+                        <option value="VETERINARIO">Veterinario</option>
+                        <option value="RECEPCION">Recepción</option>
+                        <option value="INVENTARIO">Inventario</option>
+                        <option value="CAJERO">Cajero</option>
+                        <option value="ADMIN">Administrador</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">➕ Agregar Usuario</button>
+                </div>
+            </form>
+
+            <table class="tabla-usuarios">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Usuario</th>
+                        <th>Rol</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="listaUsuarios">
+                    <!-- Cargado dinámicamente desde config.js -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- RESPALDOS Y RESTAURACIÓN -->
+        <section class="card backup-card" aria-labelledby="tituloRespaldos">
+            <h3 id="tituloRespaldos">🛡️ Respaldos y Restauración</h3>
+            <p class="config-intro">
+                Descarga una copia segura de la base de datos antes de actualizar el sistema
+                o de realizar cambios importantes. La restauración reemplaza la información
+                actual, por lo que primero se crea un respaldo automático de seguridad.
+            </p>
+
+            <div class="backup-block">
+                <h4>Descargar respaldo</h4>
+                <p class="text-muted">
+                    Genera un archivo .db consistente, incluso si hay cambios pendientes
+                    en el registro de transacciones de SQLite.
+                </p>
+                <button type="button" class="btn btn-primary" id="btnDescargarRespaldo">
+                    ⬇️ Descargar respaldo (.db)
+                </button>
+            </div>
+
+            <div class="backup-block backup-block-danger">
+                <h4>Restaurar desde un archivo</h4>
+                <p class="text-muted">
+                    Selecciona un respaldo de VetSys con extensión .db. Se verificará su
+                    integridad antes de reemplazar la base actual.
+                </p>
+                <div class="backup-file-row">
+                    <label for="archivoRestaurar" class="backup-file-label">
+                        Seleccionar archivo .db
+                    </label>
+                    <input
+                        type="file"
+                        id="archivoRestaurar"
+                        class="backup-file-input"
+                        accept=".db,application/vnd.sqlite3,application/octet-stream"
+                    >
+                    <span id="nombreArchivoRestaurar" class="backup-file-name">
+                        Ningún archivo seleccionado
+                    </span>
+                </div>
+                <button type="button" class="btn btn-danger" id="btnRestaurar" disabled>
+                    ♻️ Restaurar base de datos
+                </button>
+                <p class="backup-warning">
+                    La restauración cierra todas las sesiones y puede tardar unos segundos.
+                    No cierres esta ventana durante el proceso.
+                </p>
+            </div>
+
+            <p id="estadoRespaldo" class="backup-status" aria-live="polite"></p>
+        </section>
+    </main>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="config.js?v=20261212-fase3"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
+</body>
+</html>

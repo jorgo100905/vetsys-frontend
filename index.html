@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="dashboard.css?v=20261210-fase2">
+</head>
+<body>
+
+    <!-- BARRA LATERAL FIJA -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>🐾 VetSys</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <!-- Nota: Actualiza estos enlaces en todos tus archivos HTML después -->
+            <a href="index.html?v=20261210-fase2" class="active">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
+            
+        </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="top-header">
+            <div>
+                <h2 id="bienvenidaUsuario">👋 Bienvenido</h2>
+                <p class="text-muted" id="fechaActual">Cargando fecha...</p>
+            </div>
+            <button class="btn btn-primary" id="btnCobroRapido" onclick="window.location.href='pos.html'">💳 Cobro Rápido</button>
+        </header>
+
+        <!-- TARJETAS DE MÉTRICAS (KPIs) -->
+        <section class="kpi-grid">
+            <div class="kpi-card" id="cardConsultas">
+                <div class="kpi-icon" style="background-color: #ebf8ff; color: #3182ce;">🩺</div>
+                <div class="kpi-info">
+                    <span class="kpi-title" id="kpiConsultasTitle">Consultas Hoy</span>
+                    <strong class="kpi-value" id="kpiConsultas">0</strong>
+                </div>
+            </div>
+            <div class="kpi-card" id="cardIngresos">
+                <div class="kpi-icon" style="background-color: #c6f6d5; color: #2f855a;">💵</div>
+                <div class="kpi-info">
+                    <span class="kpi-title" id="kpiIngresosTitle">Ingresos del Día</span>
+                    <strong class="kpi-value" id="kpiIngresos">$0.00</strong>
+                </div>
+            </div>
+            <div class="kpi-card" id="cardPacientes">
+                <div class="kpi-icon" style="background-color: #faf5ff; color: #6b46c1;">🐾</div>
+                <div class="kpi-info">
+                    <span class="kpi-title" id="kpiPacientesTitle">Pacientes Activos</span>
+                    <strong class="kpi-value" id="kpiPacientes">0</strong>
+                </div>
+            </div>
+            <div class="kpi-card warning-card" id="cardStock">
+                <div class="kpi-icon" style="background-color: #fed7d7; color: #c53030;">⚠️</div>
+                <div class="kpi-info">
+                    <span class="kpi-title" id="kpiStockTitle">Stock Crítico</span>
+                    <strong class="kpi-value" id="kpiStock">0</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- WIDGETS Y ACCESOS RÁPIDOS -->
+        <section class="dashboard-widgets">
+            
+            <!-- LISTA DE CITAS / ACTIVIDAD -->
+            <div class="card widget-box" id="widgetCitas">
+                <div class="widget-header">
+                    <h3>📅 Citas y Actividad de Hoy</h3>
+                    <a href="citas.html?v=20261210-fase2" class="btn-action" id="btnVerAgenda">Ver agenda</a>
+                </div>
+                <ul class="activity-list" id="listaCitas">
+                    <li class="empty-state">⏳ Cargando actividad...</li>
+                </ul>
+            </div>
+
+            <!-- ACCESOS RÁPIDOS -->
+            <div class="card widget-box">
+                <div class="widget-header">
+                    <h3>⚡ Accesos Rápidos</h3>
+                </div>
+                <div class="quick-actions-grid">
+                    <a href="expedientes.html?v=20261210-fase2b" class="quick-btn" data-permiso="expedientes">
+                        <span class="quick-icon">➕</span>
+                        <span>Nuevo Paciente</span>
+                    </a>
+                    <a href="consulta.html?v=20261210-fase2" class="quick-btn" data-permiso="consulta">
+                        <span class="quick-icon">🩺</span>
+                        <span>Iniciar Consulta</span>
+                    </a>
+                    <a href="inventario.html?v=20261210-fase2" class="quick-btn" data-permiso="inventario">
+                        <span class="quick-icon">📦</span>
+                        <span>Surtir Inventario</span>
+                    </a>
+                    <a href="pos.html?v=20261210-fase2" class="quick-btn" data-permiso="pos">
+                        <span class="quick-icon">🎫</span>
+                        <span>Realizar Venta</span>
+                    </a>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="dashboard.js?v=20261210-fase2"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
+</body>
+</html>

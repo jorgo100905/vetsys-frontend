@@ -1,0 +1,117 @@
+/* ==========================================================================
+   MÓDULO DE AGENDA Y CALENDARIO
+   ========================================================================== */
+
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.calendar-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.calendar-nav h3 {
+    font-size: 1.4rem;
+    color: var(--text-color);
+    min-width: 200px;
+    text-align: center;
+    text-transform: capitalize;
+}
+
+.calendar-filters {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* CUADRÍCULA */
+.calendar-grid {
+    width: 100%;
+}
+
+.days-wrapper {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background-color: var(--border-color);
+    border: 1px solid var(--border-color);
+}
+
+/* Reemplazar los estilos de .weekday por estos: */
+.weekdays-wrapper {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background-color: var(--border-color);
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+}
+
+.weekday {
+    text-align: center;
+    font-weight: 700;
+    color: #4a5568;
+    padding: 0.75rem 0;
+    background-color: #edf2f7;
+}
+
+.calendar-day {
+    background-color: #ffffff;
+    min-height: 120px;
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    transition: background-color 0.2s;
+}
+
+.calendar-day:hover {
+    background-color: #f7fafc;
+}
+
+.calendar-day.empty {
+    background-color: #f7fafc;
+    color: #cbd5e0;
+}
+
+.calendar-day.today .day-number {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.day-number {
+    font-size: 0.9rem;
+    color: #718096;
+    margin-bottom: 0.5rem;
+    align-self: flex-end;
+}
+
+/* ETIQUETAS DE CITAS */
+.event-pill {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.event-Consulta { background-color: #ebf8ff; color: #2b6cb0; border: 1px solid #90cdf4; }
+.event-Estetica { background-color: #faf5ff; color: #6b46c1; border: 1px solid #d6bcfa; }
+.event-Cirugia { background-color: #fed7d7; color: #c53030; border: 1px solid #feb2b2; }
+.event-Vacunacion { background-color: #c6f6d5; color: #22543d; border: 1px solid #9ae6b4; }

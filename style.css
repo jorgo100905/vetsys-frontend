@@ -48,6 +48,7 @@ body {
 .sidebar {
     width: var(--sidebar-width);
     height: 100vh;
+    height: 100dvh;
     background-color: var(--sidebar-bg);
     color: var(--sidebar-text);
     position: fixed;
@@ -55,11 +56,13 @@ body {
     left: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     z-index: 1000;
     box-shadow: 2px 0 8px rgba(0,0,0,0.15);
 }
 
 .sidebar-brand {
+    flex: 0 0 auto;
     padding: 1.5rem 1.25rem;
     border-bottom: 1px solid #2d3748;
 }
@@ -73,13 +76,29 @@ body {
 
 .sidebar-menu {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    min-height: 0;
     padding: 1rem 0;
     gap: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #4a5568 transparent;
+}
+
+.sidebar-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+    background: #4a5568;
+    border-radius: 999px;
 }
 
 .sidebar-menu a {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 0.8rem;
     padding: 0.85rem 1.25rem;
@@ -102,27 +121,85 @@ body {
     border-left-color: #63b3ed;
 }
 
+.sidebar-user {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding: 0.9rem 1rem;
+    padding-bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #4a5568;
+    background-color: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    font-size: 0.85rem;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.18);
+}
+
+@media (max-height: 760px) {
+    .sidebar-brand {
+        padding: 1rem 1.25rem;
+    }
+
+    .sidebar-menu {
+        padding: 0.5rem 0;
+    }
+
+    .sidebar-menu a {
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+        font-size: 0.9rem;
+    }
+
+    .sidebar-user {
+        padding-top: 0.7rem;
+        padding-bottom: calc(0.7rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 /* 4. ÁREA DE CONTENIDO PRINCIPAL (AJUSTADA AL ANCHO EXACTO) */
+/* 1. REEMPLAZA TU REGLA ACTUAL DE MAIN-CONTENT POR ESTA: */
 .main-content {
     margin-left: var(--sidebar-width);
     padding: 2rem;
-    width: calc(100vw - var(--sidebar-width));
+    /* Usar 100% evita que la barra de scroll rompa la pantalla */
+    width: calc(100% - var(--sidebar-width));
+    max-width: calc(100% - var(--sidebar-width));
     min-height: 100vh;
     box-sizing: border-box;
 }
 
-.top-header {
+/* 2. PEGA ESTO AL FINAL DE TU ARCHIVO STYLE.CSS: */
+/* ==========================================================================
+   MODALES GLOBALES (Formularios flotantes)
+   ========================================================================== */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.active { display: flex; }
+
+.modal-content {
+    background-color: var(--card-bg);
+    width: 90%;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.75rem;
 }
 
-.top-header h2 {
-    font-size: 1.6rem;
-    color: #1a202c;
-    font-weight: 700;
-}
+.close-modal { font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
+.close-modal:hover { color: #e53e3e; }
 
 /* 5. PESTAÑAS DE NAVEGACIÓN INTERNA (TAB NAVIGATION) */
 .tab-navigation {
@@ -325,6 +402,80 @@ input:focus, select:focus, textarea:focus {
     background-color: #edf2f7;
     color: #4a5568;
 }
+/* ==========================================================================
+   SISTEMA DE NOTIFICACIONES GLOBALES (TOASTS)
+   ========================================================================== */
+#toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toast {
+    min-width: 280px;
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    padding: 1rem 1.2rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    border-left: 5px solid transparent;
+}
+
+/* Animación de entrada */
+.toast.show {
+    transform: translateX(0);
+}
+
+/* Colores según el tipo de mensaje */
+.toast-success { border-left-color: #38a169; }
+.toast-error { border-left-color: #e53e3e; }
+.toast-warning { border-left-color: #d69e2e; }
+
+.toast-icon {
+    font-size: 1.3rem;
+}
 
 .badge-dog { background-color: #ebf8ff; color: #2b6cb0; }
 .badge-cat { background-color: #faf5ff; color: #6b46c1; }
+/* ==========================================================================
+   ESTADOS DE CARGA PARA BOTONES (SPINNERS)
+   ========================================================================== */
+.btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed !important;
+}
+
+.btn-loading {
+    position: relative;
+    color: transparent !important;
+    pointer-events: none; /* Evita dobles clics */
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    top: 0; left: 0; right: 0; bottom: 0;
+    margin: auto;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: button-spin 0.8s linear infinite;
+}
+
+@keyframes button-spin {
+    from { transform: rotate(0turn); }
+    to { transform: rotate(1turn); }
+}

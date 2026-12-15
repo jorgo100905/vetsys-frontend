@@ -1,0 +1,79 @@
+{
+  "name": "vetsys",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VetSys - Sistema de Gestión Veterinaria de escritorio",
+  "main": "electron-main.js",
+  "author": "Jorge Armendáriz, Manuel Castañeda y Jesse Domínguez",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build:server": "python -m PyInstaller --clean --noconfirm --distpath vetsys-backend/dist --workpath vetsys-backend/build vetsys-backend/vetsys-server.spec",
+    "dist": "npm run build:server && electron-builder --win nsis --x64",
+    "dist:dir": "npm run build:server && electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.vetsys.desktop",
+    "productName": "VetSys",
+    "artifactName": "VetSys-Setup-${version}.${ext}",
+    "asar": true,
+    "electronDist": "node_modules/electron/dist",
+    "compression": "normal",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron-main.js",
+      "preload.js",
+      "*.html",
+      "*.css",
+      "*.js",
+      "libs/**/*",
+      "build/icon.png",
+      "!vetsys-backend/**",
+      "!dist/**",
+      "!node_modules/**",
+      "!Documentacion*/**",
+      "!backups/**",
+      "!tools/**",
+      "!*.zip",
+      "!*.log"
+    ],
+    "extraResources": [
+      {
+        "from": "vetsys-backend/dist/vetsys-server.exe",
+        "to": "vetsys-server.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VetSys",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    }
+  }
+}

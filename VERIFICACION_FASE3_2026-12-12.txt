@@ -1,0 +1,138 @@
+VetSys — Verificación de la Fase 3
+Fecha: 12 de diciembre de 2026
+Versión de código: 20261212-fase3
+Alcance: respaldos, restauración, filtros por fecha y exportación financiera
+
+ENTORNO DE PRUEBA
+-----------------
+- Windows 10/11, Python 3.10+.
+- Backend FastAPI/Uvicorn y SQLite con SQLAlchemy.
+- Las pruebas de API se ejecutaron con una carpeta temporal
+  VETSYS_DATA_DIR, una base VETSYS_DB_PATH y una carpeta VETSYS_BACKUP_DIR.
+- La base real %LOCALAPPDATA%\VetSys\Data\vetsys.db no se usó para restaurar
+  ni se sobrescribió durante las pruebas.
+- Los servidores temporales del navegador se detuvieron al terminar.
+
+PRUEBAS AUTOMÁTICAS DE API
+--------------------------
+1. Instalación y seguridad básica.
+   - GET /api/setup/estado respondió requiere_setup=true en una base vacía.
+   - POST /api/setup/inicializar creó la clínica y el primer ADMIN (201).
+   - El login emitió un JWT válido.
+   - Un segundo setup fue rechazado con 409.
+
+2. Filtros por fecha.
+   - GET /api/ventas?fecha_inicio=...&fecha_fin=... devolvió solo las ventas
+     del rango, con extremos inclusivos.
+   - GET /api/ventas?fechaInicio=...&fechaFin=... (alias camelCase) devolvió
+     el mismo resultado.
+   - Un rango de un solo día incluyó las ventas de ese día.
+   - GET /api/consultas?fecha_inicio=...&fecha_fin=... filtró las consultas.
+   - Los alias camelCase de consultas también funcionaron.
+   - Una fecha imposible (2026-13-01 o 2026-02-30) respondió 400.
+   - Un rango invertido respondió 400.
+   - Enviar fecha_inicio y fechaInicio con valores distintos respondió 400.
+
+3. Reportes y exportación.
+   - GET /api/reportes/resumen?fecha_inicio=...&fecha_fin=... devolvió
+     cantidadVentas=1 y totalIngresos=15.50 para enero de 2026.
+   - GET /api/reportes/exportar?fecha_inicio=...&fecha_fin=... respondió 200,
+     con Content-Disposition de descarga y CSV UTF-8 con BOM.
+   - El CSV incluyó el resumen, el detalle de la venta de enero y excluyó la
+     venta de febrero.
+   - El separador fue punto y coma (;) para compatibilidad con Excel.
+   - Las celdas de texto pasan por _celda_csv, que antepone un apóstrofo a los
+     valores que comienzan con =, +, -, @, tabulador o retorno de carro.
+
+4. Respaldo descargable.
+   - GET /api/admin/respaldo respondió 200 con un archivo .db.
+   - El archivo comenzó con la cabecera "SQLite format 3".
+   - PRAGMA integrity_check devolvió ok.
+   - El respaldo conservó las 3 ventas y las 2 consultas de la base de prueba.
+   - Se registró la acción RESPALDAR en auditoría.
+
+5. Restauración.
+   - Un archivo que no era SQLite fue rechazado con 400 y la base actual
+     siguió respondiendo.
+   - Un respaldo con un disparador (trigger) no permitido fue rechazado con 400.
+   - La restauración de un respaldo válido respondió 200 y devolvió
+     requiereLogin=true.
+   - Se creó vetsys-pre-restauracion-AAAAMMDD-HHMMSS.db en la carpeta de
+     respaldos y el nombre se devolvió en respaldoSeguridad.
+   - El resumen informó usuarios, mascotas, productos y ventas.
+   - El token anterior dejó de funcionar (401) y un login nuevo funcionó.
+   - Se registró la acción RESTAURAR en auditoría.
+   - Las columnas monetarias conservaron NUMERIC(10, 2), mascotas.activo
+     existió y tokenVersion quedó incrementado.
+   - La base restaurada pasó PRAGMA integrity_check.
+
+6. Restauración de una base legacy.
+   - Se creó una base con el esquema anterior (sin activo, tokenVersion,
+     mascotaId ni columnas NUMERIC).
+   - La restauración fue aceptada, agregó las columnas y convirtió los importes.
+   - El administrador legacy pudo iniciar sesión después de la migración.
+   - Se conservó el respaldo de seguridad y la integridad fue ok.
+
+7. Control de roles.
+   - Un usuario CAJERO recibió 403 en GET /api/admin/respaldo.
+   - Recibió 403 en GET /api/reportes/exportar.
+   - Recibió 403 en GET /api/ventas.
+   - Recibió 403 al intentar POST /api/admin/restaurar.
+
+RESULTADOS
+----------
+- test_fase3.py: OK: Fase 3 validada.
+- test_fase3_legacy.py: OK: restauración de base legacy validada.
+- py_compile de main.py y database.py: correcto.
+- Los directorios temporales de las pruebas se eliminaron al finalizar.
+
+PRUEBA DE INTERFAZ EN NAVEGADOR
+-------------------------------
+Se validó con el frontend servido en 127.0.0.1:8765 y la API en
+127.0.0.1:8000, usando una base temporal:
+- La tarjeta "Respaldos y Restauración" se mostró en Configuración sin errores
+  de consola.
+- La descarga del respaldo generó un archivo .db.
+- La restauración mostró confirmación, creó el respaldo de seguridad, mostró el
+  aviso final y cerró la sesión.
+- El backend denegó con 403 el acceso a respaldo/restauración para un CAJERO;
+  la página de Configuración está restringida a ADMIN.
+- En Reportes, el filtro por fecha devolvió $500.00 y 1 venta para el periodo
+  de prueba.
+- El botón "Exportar CSV (Excel)" descargó el archivo con nombre y contenido.
+- No se detectaron errores de JavaScript en la consola.
+
+REVISIÓN ESTÁTICA
+-----------------
+- config.html y reportes.html no contienen bloques <style> ni atributos style=.
+- Los estilos nuevos están en config.css y reportes.css.
+- Los eventos nuevos están en config.js y reportes.js.
+- No se agregaron credenciales ni rutas de base al código.
+- requirements.txt incluye python-multipart>=0.0.9,<1.0.
+
+BASE REAL
+---------
+Comprobación de solo lectura después de las pruebas:
+- Ruta: %LOCALAPPDATA%\VetSys\Data\vetsys.db
+- Tamaño: 278528 bytes.
+- Integridad: ok.
+- Modo: WAL.
+- Conteos: usuarios 4, propietarios 6, mascotas 6, productos 7, ventas 12,
+  consultas 2, citas 4.
+- ventas.totalCobrado: NUMERIC(10, 2).
+- mascotas.activo: presente.
+- La base real no fue reemplazada por ningún respaldo de prueba.
+
+LIMPIEZA
+--------
+- Se detuvieron los servidores temporales de API y frontend.
+- Se eliminó la carpeta temporal del navegador.
+- No se distribuyen bases de datos, secretos JWT, respaldos ni credenciales.
+
+PENDIENTES DE SEGURIDAD
+-----------------------
+- Cambiar la contraseña temporal del administrador desde la interfaz.
+- Guardar la credencial en un lugar seguro y eliminar el archivo temporal
+  CREDENCIAL_ADMIN_TEMPORAL.txt.
+- Revisar las contraseñas de las otras cuentas locales.
+- Activar programar_respaldo.ps1 en la computadora de la clínica.

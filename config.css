@@ -1,0 +1,189 @@
+/* ==========================================================================
+   MÓDULO DE CONFIGURACIÓN
+   ========================================================================== */
+
+.card h3 {
+    margin-bottom: 0.5rem;
+    color: var(--primary-color);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.5rem;
+}
+
+.config-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+    margin-bottom: 3rem;
+}
+
+/* Permitir que algunos inputs ocupen doble espacio en el grid */
+.form-grid {
+    align-items: start;
+}
+
+.usuarios-section {
+    margin-top: 2rem;
+}
+
+.usuarios-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    align-items: end;
+    margin-bottom: 1.5rem;
+}
+
+.tabla-usuarios {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+}
+
+.tabla-usuarios th,
+.tabla-usuarios td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.tabla-usuarios th {
+    background-color: #f7fafc;
+    color: #4a5568;
+    font-weight: 600;
+}
+
+.badge-rol {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    background-color: #ebf8ff;
+    color: #2b6cb0;
+}
+
+.btn-eliminar-user {
+    background-color: #fed7d7;
+    color: #c53030;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.btn-eliminar-user:hover {
+    background-color: #feb2b2;
+}
+
+.config-nav-link {
+    margin-top: 1rem;
+    border-top: 1px solid #4a5568;
+}
+
+.config-intro {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0 0 1.5rem;
+}
+
+.form-group-span-2 {
+    grid-column: span 2;
+}
+
+.btn-guardar-config {
+    padding: 0.8rem 2rem;
+    font-size: 1.1rem;
+}
+
+.backup-card {
+    margin-top: 2rem;
+}
+
+.backup-block {
+    padding: 1.15rem;
+    margin-top: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.backup-block h4 {
+    margin: 0 0 0.35rem;
+    color: var(--text-color);
+    font-size: 1rem;
+}
+
+.backup-block p {
+    margin: 0 0 0.9rem;
+    line-height: 1.5;
+}
+
+.backup-block-danger {
+    border-color: #fed7d7;
+    background: #fff5f5;
+}
+
+.backup-file-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
+}
+
+.backup-file-label {
+    color: #c53030;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.backup-file-input {
+    max-width: 100%;
+    color: var(--text-color);
+    font-family: inherit;
+}
+
+.backup-file-name {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.btn-danger {
+    background-color: #e53e3e;
+    color: #ffffff;
+}
+
+.btn-danger:hover {
+    background-color: #c53030;
+}
+
+.backup-warning {
+    color: #9b2c2c;
+    font-size: 0.82rem;
+    margin: 0.8rem 0 0;
+    line-height: 1.45;
+}
+
+.backup-status {
+    min-height: 1.3em;
+    margin: 0.9rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+.backup-status.error {
+    color: #c53030;
+}
+
+.backup-status.success {
+    color: #276749;
+}
+
+@media (max-width: 700px) {
+    .form-group-span-2 {
+        grid-column: auto;
+    }
+}

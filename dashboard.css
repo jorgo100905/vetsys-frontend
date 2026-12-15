@@ -1,0 +1,169 @@
+/* ==========================================================================
+   ESTILOS ESPECÍFICOS DEL DASHBOARD
+   ========================================================================== */
+
+/* Cuadrícula de KPIs Superiores */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.kpi-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.kpi-card.warning-card {
+    border-left: 4px solid #e53e3e;
+}
+
+.kpi-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+}
+
+.kpi-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.kpi-title {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.kpi-value {
+    font-size: 1.6rem;
+    color: var(--text-color);
+    margin-top: 0.25rem;
+}
+
+/* Sección Inferior: Widgets */
+.dashboard-widgets {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+}
+
+.widget-box {
+    display: flex;
+    flex-direction: column;
+}
+
+.widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.75rem;
+}
+
+/* Lista de Actividad */
+.activity-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.activity-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background-color: #f7fafc;
+    border-radius: 6px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.activity-item.done { border-left-color: #38a169; }
+.activity-item.pending { border-left-color: #d69e2e; }
+
+.activity-details strong {
+    display: block;
+    color: #2d3748;
+    margin-bottom: 0.2rem;
+}
+
+.activity-details span {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.activity-time {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #4a5568;
+    background-color: #edf2f7;
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+}
+
+/* Accesos Rápidos */
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.quick-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: #f7fafc;
+    border: 1px solid var(--border-color);
+    padding: 1.5rem 1rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text-color);
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.quick-btn:hover {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    border-color: var(--primary-color);
+}
+
+.quick-btn:hover .quick-icon {
+    transform: scale(1.1);
+}
+
+.quick-icon {
+    font-size: 2rem;
+    transition: transform 0.2s;
+}
+
+/* Responsividad */
+@media (max-width: 1200px) {
+    .dashboard-widgets {
+        grid-template-columns: 1fr;
+    }
+}

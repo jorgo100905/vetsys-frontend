@@ -1,0 +1,77 @@
+VetSys — Verificación de la Fase 1
+Fecha: 10 de diciembre de 2026
+Versión de código: 20261210-fase2
+
+ALCANCE VERIFICADO
+------------------
+- Rutas persistentes en %LOCALAPPDATA%\VetSys\Data.
+- Secreto JWT generado con secrets.token_urlsafe(32) y rotado en esta máquina.
+- Eliminación del usuario admin/admin123 automático.
+- Asistente de primera ejecución y endpoints públicos de setup.
+- Restricciones de CAJERO y endpoint mínimo /api/pos/clientes.
+- Auditoría de usuarios, productos, ventas y expedientes.
+- Respaldo verificable, WAL y claves foráneas.
+- Frontend: setup, login, dashboard, menú por rol y POS.
+
+PRUEBAS EJECUTADAS
+------------------
+1. Instalación limpia en un directorio temporal.
+   - La tabla usuarios inició con 0 registros.
+   - GET /api/setup/estado respondió {"requiere_setup": true}.
+   - Un setup con contraseña inválida respondió 400 y no creó usuarios.
+   - POST /api/setup/inicializar respondió 201 y creó clínica + ADMIN.
+   - Un segundo setup respondió 409.
+   - El hash del administrador inicia con $argon2id$.
+
+2. Sesiones y roles.
+   - Login del administrador y del cajero con JWT válido.
+   - CAJERO recibió 403 en /api/expedientes, /api/consultas y /api/ventas.
+   - CAJERO recibió 200 en /api/pos/clientes y /api/productos.
+   - /api/pos/clientes devolvió únicamente idMascota, mascotaNombre y duenoNombre.
+   - /api/productos no expuso precioCompra al CAJERO.
+   - El cajero registró una venta y el stock se descontó en el servidor.
+
+3. Auditoría.
+   - Se crearon filas para SISTEMA, USUARIO, PRODUCTO, VENTA y EXPEDIENTE.
+   - Se registraron acciones CREAR, ACTUALIZAR y ELIMINAR disponibles.
+   - Los detalles no contienen contraseñas.
+   - La tabla contiene id, usuario, rol, accion, entidad, detalle y fechaHora.
+
+4. Persistencia.
+   - La base y el secreto se crearon en el directorio de datos temporal.
+   - PRAGMA journal_mode devolvió wal.
+   - PRAGMA foreign_keys devolvió 1 desde SQLAlchemy.
+   - El respaldo se creó en la carpeta de respaldos y pasó integrity_check.
+
+5. Interfaz.
+   - El login redirigió al asistente en una instalación vacía.
+   - El asistente creó la clínica y el administrador; el login posterior abrió el dashboard.
+   - El dashboard cargó los datos reales sin errores de consola.
+   - El POS cargó clientes mediante /api/pos/clientes.
+   - El menú de CAJERO mostró solo dashboard y POS.
+   - Los enlaces y recursos usan la versión 20261210-fase2 para evitar caché antigua.
+
+ESTADO DE LOS DATOS REALES MIGRADOS
+-----------------------------------
+Ubicación: %LOCALAPPDATA%\VetSys\Data\vetsys.db
+Integridad: ok
+Modo: WAL
+Usuarios: 4
+Propietarios: 6
+Mascotas: 6
+Productos: 7
+Ventas: 12
+Consultas: 2
+Citas: 4
+Auditoría: 0 (no se ejecutaron operaciones nuevas después de migrar)
+
+La base anterior y el secreto anterior se conservaron en una carpeta de
+migración fuera del paquete. El secreto anterior se considera comprometido y
+fue reemplazado; las sesiones previas deben iniciar sesión de nuevo.
+
+PENDIENTES
+----------
+- Regenerar los manuales DOCX/PDF con el flujo de primera ejecución.
+- Añadir pantalla de consulta de auditoría.
+- HTTPS/cookies HttpOnly para acceso por red y empaquetado con instalador.
+- Rotar la contraseña admin123 de la base migrada antes de uso real.

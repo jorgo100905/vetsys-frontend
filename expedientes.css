@@ -1,0 +1,133 @@
+/* ==========================================================================
+   EXPEDIENTES - ESTILOS PROPIOS DE LA PÁGINA
+   ========================================================================== */
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.expedientes-section-title {
+    margin-top: 1.5rem;
+}
+
+.expedientes-load-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.expedientes-load-more .is-hidden,
+.is-hidden {
+    display: none !important;
+}
+
+.expedientes-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.expedientes-actions .btn-action {
+    white-space: nowrap;
+}
+
+.expedientes-action-danger {
+    background-color: #fff5f5;
+    border-color: #feb2b2;
+    color: #c53030;
+}
+
+.expedientes-action-danger:hover {
+    background-color: #fed7d7;
+    border-color: #fc8181;
+}
+
+.expedientes-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 1.5rem 1rem;
+}
+
+.expedientes-form-actions {
+    margin-top: 1.5rem;
+    text-align: right;
+}
+
+.expedientes-form-section {
+    margin: 1.25rem 0 0.75rem;
+    color: #2b6cb0;
+    font-size: 0.95rem;
+}
+
+.expedientes-form-section:first-of-type {
+    margin-top: 0;
+}
+
+.expedientes-modal {
+    max-width: 760px;
+    max-height: 92vh;
+    overflow-y: auto;
+}
+
+.expedientes-modal-confirm {
+    max-width: 500px;
+}
+
+.expedientes-modal .modal-header {
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.expedientes-modal .modal-header h3,
+.expedientes-modal-confirm .modal-header h3 {
+    margin: 0;
+}
+
+.expedientes-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.expedientes-warning {
+    background: #fff5f5;
+    border: 1px solid #fed7d7;
+    border-radius: 6px;
+    padding: 0.75rem 0.9rem;
+    color: #742a2a;
+}
+
+.expedientes-warning strong {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.expedientes-warning-text {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-top: 0.9rem;
+}
+
+.btn-danger {
+    background-color: #e53e3e;
+    color: #ffffff;
+}
+
+.btn-danger:hover {
+    background-color: #c53030;
+}
+
+button.close-modal {
+    background: transparent;
+    border: none;
+    padding: 0;
+    line-height: 1;
+    cursor: pointer;
+}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospitalización - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="hospitalizacion.css?v=20261210-fase2b">
+</head>
+<body>
+
+    <!-- SIDEBAR DE NAVEGACIÓN -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>🐾 VetSys</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b" class="active">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
+        </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="top-header">
+            <h2>🏥 Hospitalización y Monitoreo</h2>
+            <button class="btn btn-primary" onclick="abrirModalIngreso()">➕ Ingresar Paciente</button>
+        </header>
+
+        <!-- TARJETAS DE PACIENTES INTERNADOS -->
+        <section class="hosp-grid" id="gridHospitalizados">
+            <!-- Cargados dinámicamente por JS -->
+        </section>
+    </main>
+
+    <!-- MODAL 1: INGRESAR PACIENTE -->
+    <div class="modal" id="modalIngreso">
+        <div class="modal-content hosp-modal-ingreso">
+            <h3>🏥 Nuevo Ingreso a Hospitalización</h3>
+            <form id="formIngreso" onsubmit="guardarIngreso(event)">
+                <div class="form-group hosp-form-spaced">
+                    <label for="selectMascota">Paciente *</label>
+                    <select id="selectMascota" required>
+                        <option value="">Cargando pacientes...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="inputJaula">Jaula / Área *</label>
+                    <input type="text" id="inputJaula" placeholder="Ej. Jaula 1 - UCI" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputMotivo">Motivo de Ingreso *</label>
+                    <textarea id="inputMotivo" rows="3" placeholder="Diagnóstico o razón del internamiento" required></textarea>
+                </div>
+                <div class="modal-footer hosp-modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalIngreso()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar Ingreso</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: REGISTRAR MONITOREO Y VER HISTORIAL -->
+    <div class="modal" id="modalMonitoreo">
+        <div class="modal-content hosp-modal-monitoreo">
+            <h3 id="monitoreoTitulo">🩺 Hoja de Monitoreo</h3>
+            <div id="monitoreoHistorial" class="hosp-monitoreo-historial">
+                <!-- Registros inyectados por JS -->
+            </div>
+            
+            <hr>
+            <h4 class="hosp-monitoreo-title">➕ Nuevo Registro de Signos / Medicación</h4>
+            <form id="formMonitoreo" onsubmit="guardarMonitoreo(event)">
+                <input type="hidden" id="monitoreoHospId">
+                <div class="hosp-monitoreo-grid">
+                    <div class="form-group">
+                        <label for="inputTemp">Temp (°C)</label>
+                        <input type="number" step="0.1" id="inputTemp" placeholder="38.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputFC">FC (ppm)</label>
+                        <input type="number" id="inputFC" placeholder="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputFR">FR (rpm)</label>
+                        <input type="number" id="inputFR" placeholder="24">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="inputMedicamento">Medicamento Aplicado</label>
+                    <input type="text" id="inputMedicamento" placeholder="Ej. Suero 500ml + Meloxicam 0.5ml">
+                </div>
+                <div class="form-group">
+                    <label for="inputObs">Observaciones</label>
+                    <input type="text" id="inputObs" placeholder="Evolución del paciente...">
+                </div>
+                <div class="modal-footer hosp-modal-actions-compact">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalMonitoreo()">Cerrar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Signos</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="hospitalizacion.js?v=20261210-fase2b"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
+</body>
+</html>

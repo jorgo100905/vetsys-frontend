@@ -174,11 +174,118 @@
 
 /* MODAL DE TICKET */
 .ticket-modal {
-    width: 320px;
-    font-family: 'Courier New', Courier, monospace;
+    width: min(360px, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    font-family: 'Consolas', 'Lucida Console', 'Courier New', monospace;
     text-align: center;
 }
 
 .ticket-header h3 { margin-bottom: 0.2rem; }
 .ticket-header p { font-size: 0.8rem; margin: 0; }
 .ticket-body { text-align: left; font-size: 0.85rem; margin: 1rem 0; }
+
+.ticket-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+}
+
+.ticket-actions .btn {
+    flex: 1 1 130px;
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+@media (max-width: 340px) {
+    .ticket-actions {
+        flex-direction: column;
+    }
+}
+
+/* ==========================================================================
+   IMPRESIÓN DEL TICKET
+   ========================================================================== */
+@media print {
+    html,
+    body {
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+    }
+
+    body {
+        display: block !important;
+    }
+
+    /* El resto de la interfaz no debe ocupar espacio en el papel. */
+    body > *:not(#modalTicket) {
+        display: none !important;
+    }
+
+    #modalTicket {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 80mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+    }
+
+    #modalTicket .modal-content,
+    #modalTicket .ticket-modal {
+        display: block !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        max-height: none !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+    }
+
+    #modalTicket .ticket-actions,
+    #modalTicket button {
+        display: none !important;
+    }
+
+    #modalTicket hr {
+        border: 0 !important;
+        border-top: 1px dashed #000000 !important;
+        margin: 2mm 0 !important;
+    }
+
+    #modalTicket .ticket-header h3 {
+        font-size: 12pt !important;
+    }
+
+    #modalTicket .ticket-header p,
+    #modalTicket .ticket-body,
+    #modalTicket .ticket-footer {
+        font-size: 8.5pt !important;
+    }
+
+    #modalTicket .ticket-footer p {
+        margin: 1mm 0 !important;
+    }
+
+    @page {
+        margin: 3mm;
+    }
+}

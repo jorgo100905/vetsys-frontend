@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Citas - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="citas.css?v=20261210-fase2">
+</head>
+<body>
+
+    <!-- BARRA LATERAL FIJA -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>🐾 VetSys</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <!-- ¡Recuerda agregar este enlace de Citas en tus otros archivos HTML! -->
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2" class="active">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
+            
+
+
+        </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="top-header">
+            <h2>📅 Agenda y Programación de Citas</h2>
+            <button class="btn btn-primary" onclick="abrirModalCita()">➕ Nueva Cita</button>
+        </header>
+
+        <div class="card calendar-container">
+            <!-- CONTROLES DEL CALENDARIO -->
+            <div class="calendar-header">
+                <div class="calendar-nav">
+                    <button class="btn btn-secondary" onclick="cambiarMes(-1)">◀ Anterior</button>
+                    <h3 id="mesAnioVisual">Cargando mes...</h3>
+                    <button class="btn btn-secondary" onclick="cambiarMes(1)">Siguiente ▶</button>
+                </div>
+                <div class="calendar-filters">
+                    <span class="badge" style="background-color: #ebf8ff; color: #2b6cb0;">🩺 Consulta</span>
+                    <span class="badge" style="background-color: #faf5ff; color: #6b46c1;">✂️ Estética</span>
+                    <span class="badge" style="background-color: #fed7d7; color: #c53030;">💉 Cirugía</span>
+                </div>
+            </div>
+
+           
+            <!-- CUADRÍCULA DEL CALENDARIO -->
+            <div class="calendar-grid">
+                <!-- Días de la semana AGRUPADOS -->
+                <div class="weekdays-wrapper">
+                    <div class="weekday">Dom</div>
+                    <div class="weekday">Lun</div>
+                    <div class="weekday">Mar</div>
+                    <div class="weekday">Mié</div>
+                    <div class="weekday">Jue</div>
+                    <div class="weekday">Vie</div>
+                    <div class="weekday">Sáb</div>
+                </div>
+                
+                <!-- Los días del mes se inyectan aquí con JS -->
+                <div id="diasCalendario" class="days-wrapper"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL PARA AGENDAR NUEVA CITA -->
+    <div class="modal" id="modalCita">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>Agendar Nueva Cita</h3>
+                <span class="close-modal" onclick="cerrarModalCita()">&times;</span>
+            </div>
+            <form id="formCita" onsubmit="guardarCita(event)">
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label for="citaPaciente">Paciente *</label>
+                    <select id="citaPaciente" required>
+                        <option value="" disabled selected>Seleccione un paciente registrado...</option>
+                        <option value="1">Max (Perro) - Juan Pérez</option>
+                        <option value="2">Luna (Gato) - María Gómez</option>
+                        <option value="3">Rocky (Perro) - Carlos López</option>
+                    </select>
+                </div>
+                
+                <div class="form-grid" style="margin-top: 1rem;">
+                    <div class="form-group">
+                        <label for="citaFecha">Fecha *</label>
+                        <input type="date" id="citaFecha" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="citaHora">Hora *</label>
+                        <input type="time" id="citaHora" required>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label for="citaTipo">Tipo de Cita *</label>
+                    <select id="citaTipo" required>
+                        <option value="Consulta">🩺 Consulta Médica</option>
+                        <option value="Estetica">✂️ Estética / Baño</option>
+                        <option value="Cirugia">💉 Cirugía</option>
+                        <option value="Vacunacion">🛡️ Vacunación</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label for="citaMotivo">Motivo / Notas</label>
+                    <input type="text" id="citaMotivo" placeholder="Ej. Revisión mensual, Corte de pelo, etc.">
+                </div>
+
+                <div class="modal-footer" style="margin-top: 1.5rem; text-align: right;">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalCita()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">💾 Guardar Cita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PARA VER/EDITAR CITA EXISTENTE (Añadir a citas.html) -->
+<div class="modal" id="modalDetalleCita">
+    <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+            <h3>Detalles de la Cita</h3>
+            <span class="close-modal" onclick="cerrarModalDetalle()">&times;</span>
+        </div>
+        
+        <div style="margin-top: 1rem; padding: 1rem; background: #f7fafc; border-radius: 6px;">
+            <p><strong>Paciente:</strong> <span id="detallePaciente"></span></p>
+            <p><strong>Tipo:</strong> <span id="detalleTipo"></span></p>
+        </div>
+
+        <div class="form-grid" style="margin-top: 1rem;">
+            <div class="form-group">
+                <label>Modificar Fecha</label>
+                <input type="date" id="detalleFecha">
+            </div>
+            <div class="form-group">
+                <label>Modificar Hora</label>
+                <input type="time" id="detalleHora">
+            </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 1.5rem; display: flex; justify-content: space-between;">
+            <button class="btn btn-secondary" style="background-color: #fed7d7; color: #c53030; border: none;" onclick="cancelarCita()">🗑️ Cancelar Cita</button>
+            <button class="btn btn-primary" onclick="guardarReagendamiento()">🔄 Guardar Cambios</button>
+        </div>
+    </div>
+</div>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="citas.js?v=20261210-fase2"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
+</body>
+</html>

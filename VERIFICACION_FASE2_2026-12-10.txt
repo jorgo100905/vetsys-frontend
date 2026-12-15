@@ -1,0 +1,109 @@
+VetSys — Verificación de la Fase 2
+Fecha: 10 de diciembre de 2026
+Versión de código: 20261210-fase2b
+
+ALCANCE VERIFICADO
+------------------
+- CRUD de expedientes con edición y baja lógica.
+- Ocultamiento de pacientes inactivos en listados, búsqueda, consulta por ID,
+  POS, nuevas consultas y nuevas citas.
+- Importes monetarios con Decimal y columnas NUMERIC(10, 2).
+- Migración automática e idempotente de la base real.
+- Estilos separados en expedientes.css, reportes.css y hospitalizacion.css.
+- Interfaz de expedientes, POS, reportes y hospitalización en navegador.
+
+PRUEBAS DE API CON BASE TEMPORAL
+--------------------------------
+1. Instalación limpia y setup.
+   - GET /api/setup/estado respondió requiere_setup=true.
+   - POST /api/setup/inicializar respondió 201.
+   - Un segundo setup respondió 409.
+   - Login del administrador y emisión de JWT correctos.
+
+2. Expedientes.
+   - POST /api/expedientes creó propietario y mascota con código EXP-0002.
+   - PUT /api/expedientes/2 actualizó dueño, teléfono, mascota y raza.
+   - GET /api/expedientes y /api/expedientes/buscar mostraron el registro.
+   - DELETE /api/expedientes/2 respondió con baja correcta.
+   - Tras la baja, el registro desapareció de listados y búsqueda.
+   - GET /api/expedientes/2 respondió 404.
+   - /api/pos/clientes dejó de devolver el paciente.
+   - Una consulta nueva para la mascota inactiva respondió 404.
+
+3. Precisión monetaria.
+   - Producto de prueba con precio 10.10 y stock 10.
+   - Venta de cantidad 3 con total y precio manipulados por el cliente.
+   - El servidor calculó 30.30 y descontó 3 unidades de stock.
+   - GET /api/ventas y GET /api/reportes/resumen devolvieron 30.30.
+   - Los campos monetarios se serializaron como números para el frontend.
+
+4. Esquema y auditoría.
+   - productos.precio: NUMERIC(10, 2).
+   - productos.precioCompra: NUMERIC(10, 2).
+   - ventas.totalCobrado: NUMERIC(10, 2).
+   - mascotas.activo: BOOLEAN NOT NULL DEFAULT 1.
+   - Se generaron filas de auditoría para alta, actualización y baja.
+   - WAL activo e integrity_check correcto.
+
+PRUEBAS DE INTERFAZ EN NAVEGADOR
+--------------------------------
+- Login con el administrador de prueba y acceso al dashboard.
+- Expedientes:
+  - alta de Ana López / Luna;
+  - edición a Ana María López / Luna Nueva;
+  - baja mediante el modal de confirmación;
+  - lista vacía después de la baja, sin errores de consola.
+- POS:
+  - producto con precio 10.10;
+  - cantidad 3, subtotal, IVA y total mostrados como 30.30;
+  - venta registrada y ticket con TOTAL: $30.30;
+  - respuesta HTTP 200 de POST /api/ventas.
+- Reportes:
+  - total acumulado, cantidad y ticket promedio cargados desde el servidor;
+  - reportes.css cargado y gráfica disponible;
+  - sin errores de consola.
+- Hospitalización:
+  - hospitalizacion.css cargado;
+  - modal de ingreso visible con ancho y acciones correctos;
+  - sin errores de consola.
+
+MIGRACIÓN DE LA BASE REAL
+-------------------------
+Ubicación: %LOCALAPPDATA%\VetSys\Data\vetsys.db
+Respaldo previo:
+  %LOCALAPPDATA%\VetSys\Data\respaldos\vetsys-pre-fase2-20261210-224239.db
+
+Conteos antes y después de migrar:
+  Usuarios: 4
+  Propietarios: 6
+  Mascotas: 6
+  Productos: 7
+  Ventas: 12
+  Consultas: 2
+  Citas: 4
+
+Estado posterior:
+  integrity_check: ok
+  journal_mode: wal
+  mascotas activas: 6
+  productos.precio / precioCompra: NUMERIC(10, 2)
+  ventas.totalCobrado: NUMERIC(10, 2)
+  mascotas.activo: default 1
+  suma de ventas y reporte general: 9550.00
+  ticket promedio: 795.83
+
+CUENTAS Y SESIONES
+------------------
+- La cuenta admin migrada respondió al login y conserva el rol ADMIN.
+- Su contraseña se rotó: la clave anterior dejó de funcionar, tokenVersion pasó
+  a 1 y el cambio quedó registrado en auditoría.
+- La nueva clave no se incluye en el paquete; se entrega por un canal local
+  seguro y debe cambiarse desde la interfaz en el primer inicio.
+- El secreto JWT de Fase 1 no se reutiliza en la entrega.
+- La entrega no incluye vetsys.db ni .vetsys_secret.
+
+PENDIENTES
+----------
+- Revisar y rotar las claves de las otras cuentas locales si son heredadas.
+- Añadir pantalla de auditoría y restauración controlada de bajas lógicas.
+- HTTPS/cookies HttpOnly para acceso por red y empaquetado con instalador.

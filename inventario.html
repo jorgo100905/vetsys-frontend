@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inventario y Medicamentos - VetSys</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="inventario.css">
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="inventario.css?v=20261210-fase2">
 </head>
 <body>
 
@@ -15,11 +15,16 @@
             <h2>🐾 VetSys</h2>
         </div>
         <nav class="sidebar-menu">
-            <a href="index.html">📋 Expedientes</a>
-            <a href="consulta.html">🩺 Consulta Médica</a>
-            <a href="historial.html">📜 Historiales</a>
-            <a href="inventario.html" class="active">📦 Inventario</a>
-            <a href="pos.html">💳 Punto de Venta</a>
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2" class="active">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
         </nav>
     </aside>
 
@@ -55,6 +60,7 @@
                     <option value="MEDICAMENTO">Medicamentos / Farmacia</option>
                     <option value="ALIMENTO">Alimentos y Nutrición</option>
                     <option value="ACCESORIO">Accesorios y Estética</option>
+                    <option value="SERVICIOS">Servicios / Consultas</option>
                 </select>
                 <label class="checkbox-container">
                     <input type="checkbox" id="checkLowStock" onchange="filtrarProductos()">
@@ -94,6 +100,7 @@
                 <span class="close-modal" onclick="cerrarModalProducto()">&times;</span>
             </div>
             <form id="productForm" onsubmit="guardarProducto(event)">
+                <input type="hidden" id="prodId">
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="prodCodigo">Código de Barras / SKU *</label>
@@ -109,6 +116,7 @@
                             <option value="MEDICAMENTO">Medicamento / Farmacia</option>
                             <option value="ALIMENTO">Alimento</option>
                             <option value="ACCESORIO">Accesorio / Higiene</option>
+                            <option value="SERVICIOS">Servicio / Consulta</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -136,7 +144,8 @@
         </div>
     </div>
      
-    <script src="api.js"></script>
-    <script src="inventario.js"></script>
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="inventario.js?v=20261210-fase2"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
 </body>
 </html>

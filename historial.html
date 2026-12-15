@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historial Clínico - VetSys</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="historial.css">
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="historial.css?v=20261210-fase2">
 </head>
 <body>
 
@@ -15,11 +15,16 @@
             <h2>🐾 VetSys</h2>
         </div>
         <nav class="sidebar-menu">
-            <a href="index.html">📋 Expedientes</a>
-            <a href="consulta.html">🩺 Consulta Médica</a>
-            <a href="historial.html" class="active">📜 Historiales</a>
-            <a href="inventario.html">📦 Inventario</a>
-            <a href="pos.html">💳 Punto de Venta</a>
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2" class="active">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
         </nav>
     </aside>
 
@@ -27,8 +32,16 @@
     <main class="main-content">
         <header class="top-header">
             <h2>📜 Historial Clínico del Paciente</h2>
-            <a href="index.html" class="btn btn-secondary">⬅ Volver a Búsqueda</a>
+            <a href="expedientes.html?v=20261210-fase2b" class="btn btn-secondary">⬅ Volver a Expedientes</a>
         </header>
+
+        <div class="card" id="selectorPacienteHistorial" style="display: none; margin-bottom: 1.5rem;">
+            <h3>🔎 Selecciona un paciente</h3>
+            <p class="text-muted" style="margin-bottom: 1rem;">Elige una mascota para consultar su historial clínico.</p>
+            <select id="selectPacienteHistorial" style="max-width: 520px; width: 100%; padding: 0.6rem; border: 1px solid #cbd5e0; border-radius: 6px;">
+                <option value="" disabled selected>Cargando pacientes...</option>
+            </select>
+        </div>
 
         <div class="historial-grid">
             
@@ -41,10 +54,10 @@
                 </div>
                 
                 <div class="profile-details">
-                    <p><strong>Dueño:</strong> <span id="lblDueño">--</span></p>
-                    <p><strong>Teléfono:</strong> <span id="lblTelefono">--</span></p>
-                    <p><strong>Raza:</strong> <span id="lblRaza">--</span></p>
-                    <p><strong>Sexo:</strong> <span id="lblSexo">--</span></p>
+                    <p><strong>Dueño:</strong> <span id="dato-dueno">--</span></p>
+                    <p><strong>Teléfono:</strong> <span id="dato-telefono">--</span></p>
+                    <p><strong>Raza:</strong> <span id="dato-raza">--</span></p>
+                    <p><strong>Sexo:</strong> <span id="dato-sexo">--</span></p> 
                 </div>
                 
                 <div class="profile-alerts">
@@ -52,7 +65,7 @@
                     <p class="alert-box text-muted" id="lblAlergias">Sin alergias registradas.</p>
                 </div>
 
-                <a href="consulta.html" class="btn btn-primary btn-block" id="btnNuevaConsulta">🩺 Nueva Consulta Médica</a>
+                <a href="consulta.html?v=20261210-fase2" class="btn btn-primary btn-block" id="btnNuevaConsulta">🩺 Nueva Consulta Médica</a>
             </section>
 
             <!-- COLUMNA DERECHA: REGISTROS Y CARNET -->
@@ -160,7 +173,8 @@
     </div>
 
     <!-- Scripts unificados -->
-    <script src="api.js"></script>
-    <script src="historial.js"></script>
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="historial.js?v=20261210-fase2"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
 </body>
 </html>

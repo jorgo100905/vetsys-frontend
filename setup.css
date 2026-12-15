@@ -1,0 +1,54 @@
+.setup-card {
+    width: min(760px, 94vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.setup-card h1,
+.setup-card > p {
+    text-align: center;
+}
+
+.setup-help {
+    color: #4a5568;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 1rem !important;
+}
+
+.setup-section-title {
+    color: #2b6cb0;
+    font-size: 1rem;
+    margin: 1.2rem 0 0.7rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.setup-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+}
+
+.setup-grid .form-group {
+    margin-bottom: 0;
+}
+
+.setup-full {
+    grid-column: 1 / -1;
+}
+
+.setup-card .login-btn {
+    margin-top: 1.25rem;
+}
+
+@media (max-width: 640px) {
+    .setup-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .setup-full {
+        grid-column: auto;
+    }
+}

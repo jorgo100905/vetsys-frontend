@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Consulta y Receta - VetSys</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="consulta.css">
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="style-consulta.css?v=20261210-fase2">
 </head>
 <body>
 
@@ -13,11 +13,16 @@
     <aside class="sidebar no-print">
         <div class="sidebar-brand"><h2>🐾 VetSys</h2></div>
         <nav class="sidebar-menu">
-            <a href="index.html">📋 Expedientes</a>
-            <a href="consulta.html" class="active">🩺 Consulta Médica</a>
-            <a href="historial.html">📜 Historiales</a>
-            <a href="inventario.html">📦 Inventario</a>
-            <a href="pos.html">💳 Punto de Venta</a>
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2" class="active">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
         </nav>
     </aside>
 
@@ -33,12 +38,13 @@
                 <div class="form-grid" style="margin-top: 1rem;">
                     <div class="form-group">
                         <label for="selectPaciente">Seleccionar Paciente / Mascota *</label>
-                        <!-- En producción, este select se llena dinámicamente desde la API -->
+                        <!-- El select se llena dinámicamente desde la API -->
                         <select id="selectPaciente" required>
                             <option value="" disabled selected>Cargando pacientes...</option>
                         </select>
                     </div>
                 </div>
+                <div id="patientInfo" style="margin-top: 0.75rem;"></div>
             </div>
 
             <div class="card">
@@ -79,7 +85,7 @@
                 </div>
 
                 <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 1rem;">
-                    <button type="button" class="btn btn-secondary" onclick="imprimirReceta()">🖨️ Imprimir Receta</button>
+                    <button type="button" class="btn btn-secondary" onclick="previsualizarReceta()">🖨️ Previsualizar Receta</button>
                     <button type="submit" class="btn btn-success">💾 Guardar Consulta</button>
                 </div>
             </div>
@@ -89,9 +95,9 @@
     <!-- ZONA DE IMPRESIÓN (OCULTA EN PANTALLA, VISIBLE AL IMPRIMIR) -->
     <div id="zonaReceta" class="receta-print-only">
         <div class="receta-header">
-            <h2>Clínica Veterinaria VetSys</h2>
-            <p>Av. Principal #100, Saucillo, Chih. | Tel: (639) 123-4567</p>
-            <p><strong>Médico Veterinario Zootecnista:</strong> Dr. Jorge Armendáriz</p>
+            <h2 id="printClinicaNombre">Clínica Veterinaria VetSys</h2>
+            <p id="printClinicaDireccionTel">Av. Principal #100, Saucillo, Chih. | Tel: (639) 123-4567</p>
+            <p><strong>Médico Veterinario Zootecnista:</strong> <span id="printMedicoNombre">Dr. Jorge Armendáriz</span> (Céd. <span id="printMedicoCedula">--</span>)</p>
             <hr>
         </div>
         
@@ -108,12 +114,74 @@
         
         <div class="receta-footer">
             <div class="firma-linea"></div>
-            <p>Firma del Médico</p>
+            <p id="printMedicoFirma">Dr. Jorge Armendáriz</p>
             <p style="font-size: 0.8rem; margin-top: 1rem; color: #718096;">Próxima cita recomendada: _______________</p>
         </div>
     </div>
 
-    <script src="api.js"></script>
-    <script src="consulta.js"></script>
+    <!-- MODAL DE RECETA MÉDICA IMPRIMIBLE -->
+<div class="modal" id="modalReceta">
+    <div class="modal-content" style="max-width: 650px; background: #fff; padding: 2rem; border-radius: 8px;">
+        <div id="recetaImprimible" class="receta-box" style="font-family: Arial, sans-serif; color: #2d3748;">
+            <!-- ENCABEZADO CON DATOS DE LA CLÍNICA -->
+            <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #2b6cb0; padding-bottom: 1rem;">
+                <div>
+                    <h2 id="recetaClinicaNombre" style="margin: 0; color: #2b6cb0; font-size: 1.4rem;">🐾 VetSys</h2>
+                    <p id="recetaClinicaDireccion" style="margin: 4px 0 0; font-size: 0.85rem; color: #718096;"></p>
+                    <p id="recetaClinicaTelefono" style="margin: 2px 0 0; font-size: 0.85rem; color: #718096;"></p>
+                </div>
+                <div style="text-align: right;">
+                    <h4 id="recetaMedicoNombre" style="margin: 0; font-size: 1rem; color: #2d3748;"></h4>
+                    <p id="recetaMedicoCedula" style="margin: 4px 0 0; font-size: 0.85rem; color: #4a5568; font-weight: bold;"></p>
+                    <p id="recetaFecha" style="margin: 6px 0 0; font-size: 0.85rem; color: #718096;"></p>
+                </div>
+            </div>
+
+            <!-- FICHA DEL PACIENTE -->
+            <div style="background: #ebf8ff; padding: 10px 15px; border-radius: 6px; margin: 1.2rem 0; display: flex; justify-content: space-between; font-size: 0.9rem;">
+                <div>
+                    <strong>Paciente:</strong> <span id="recetaPaciente"></span><br>
+                    <strong>Especie / Raza:</strong> <span id="recetaEspecieRaza"></span>
+                </div>
+                <div>
+                    <strong>Propietario:</strong> <span id="recetaDueno"></span><br>
+                    <strong>Peso:</strong> <span id="recetaPeso"></span> kg | <strong>Temp:</strong> <span id="recetaTemp"></span> °C
+                </div>
+            </div>
+
+            <!-- CUERPO DE LA RECETA -->
+            <div style="margin-bottom: 1.5rem;">
+                <h4 style="margin: 0 0 5px; color: #2b6cb0; font-size: 0.95rem; text-transform: uppercase;">Diagnóstico Clinico:</h4>
+                <p id="recetaDiagnostico" style="margin: 0 0 1rem; font-size: 0.95rem; background: #f7fafc; padding: 8px; border-radius: 4px;"></p>
+
+                <h4 style="margin: 0 0 5px; color: #2b6cb0; font-size: 0.95rem; text-transform: uppercase;">Rx / Tratamiento y Medicación:</h4>
+                <div id="recetaTratamiento" style="min-height: 120px; font-size: 0.95rem; white-space: pre-line; line-height: 1.5; background: #fff; border: 1px solid #e2e8f0; padding: 10px; border-radius: 4px;"></div>
+            </div>
+
+            <!-- FIRMA Y PIE DE PÁGINA -->
+            <div style="margin-top: 3rem; display: flex; justify-content: space-between; align-items: flex-end;">
+                <div style="font-size: 0.75rem; color: #a0aec0; width: 60%;">
+                    * Conservar este documento para consultas de seguimiento.<br>
+                    * No suspender el tratamiento sin autorización médica.
+                </div>
+                <div style="text-align: center; width: 35%;">
+                    <div style="border-top: 1px solid #a0aec0; padding-top: 4px;">
+                        <strong style="font-size: 0.85rem; display: block;" id="recetaFirmaMedico">Firma del Veterinario</strong>
+                        <span style="font-size: 0.75rem; color: #718096;">Firma y Sello</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 1.5rem; display: flex; justify-content: space-between;">
+            <button type="button" class="btn btn-secondary" onclick="cerrarModalReceta()">Cerrar</button>
+            <button type="button" class="btn btn-primary" onclick="imprimirReceta()">🖨️ Imprimir / Guardar en PDF</button>
+        </div>
+    </div>
+</div>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="consulta.js?v=20261210-fase2"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
 </body>
 </html>

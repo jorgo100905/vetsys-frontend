@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes y Estadísticas - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="reportes.css?v=20261212-fase3">
+    <!-- Chart.js incluido localmente: las gráficas funcionan sin internet. -->
+    <script src="libs/chart.umd.min.js?v=20261210-fase2"></script>
+</head>
+<body>
+
+    <!-- BARRA LATERAL -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>🐾 VetSys</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261212-fase3" class="active">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261212-fase3">⚙️ Configuración</a>
+        </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="top-header">
+            <h2>📈 Reportes Financieros y Métricas</h2>
+        </header>
+
+        <!-- FILTRO POR RANGO DE FECHAS -->
+        <section class="filter-card" aria-labelledby="tituloFiltro">
+            <h3 id="tituloFiltro">Filtrar por periodo</h3>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="fechaInicio">Fecha inicial</label>
+                    <input type="date" id="fechaInicio" name="fechaInicio">
+                </div>
+                <div class="filter-group">
+                    <label for="fechaFin">Fecha final</label>
+                    <input type="date" id="fechaFin" name="fechaFin">
+                </div>
+                <div class="filter-actions">
+                    <button type="button" class="btn btn-primary" id="btnAplicarFiltro">Aplicar filtro</button>
+                    <button type="button" class="btn btn-secondary" id="btnLimpiarFiltro">Limpiar</button>
+                    <button type="button" class="btn btn-success filter-export" id="btnExportarReporte">
+                        📥 Exportar CSV (Excel)
+                    </button>
+                </div>
+            </div>
+            <p class="filter-status" id="estadoFiltro" aria-live="polite">Mostrando el historial completo de ventas.</p>
+        </section>
+
+        <!-- TARJETAS DE MÉTRICAS CLAVE -->
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-title">Ingresos del Periodo</span>
+                <span class="metric-value" id="totalVentasAcumuladas">$0.00</span>
+            </div>
+            <div class="metric-card info">
+                <span class="metric-title">Ventas Realizadas</span>
+                <span class="metric-value" id="cantidadVentas">0</span>
+            </div>
+            <div class="metric-card warning">
+                <span class="metric-title">Ticket Promedio</span>
+                <span class="metric-value" id="ticketPromedio">$0.00</span>
+            </div>
+        </section>
+
+        <!-- GRID DE GRÁFICAS -->
+        <section class="charts-grid">
+            <div class="chart-card">
+                <h3>💵 Ingresos por Método de Pago</h3>
+                <div class="chart-container">
+                    <canvas id="chartMetodosPago"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>📊 Comparativo de Categorías de Productos</h3>
+                <div class="chart-container">
+                    <canvas id="chartCategorias"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="reportes.js?v=20261212-fase3"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
+</body>
+</html>

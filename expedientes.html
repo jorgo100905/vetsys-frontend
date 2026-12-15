@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VetSys - Control de Expedientes</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="expedientes.css?v=20261210-fase2b">
 </head>
 <body>
 
@@ -14,11 +15,16 @@
             <h2>🐾 VetSys</h2>
         </div>
         <nav class="sidebar-menu">
-            <a href="index.html" class="active">📋 Expedientes</a>
-            <a href="consulta.html">🩺 Consulta Médica</a>
-            <a href="historial.html">📜 Historiales</a>
-            <a href="inventario.html">📦 Inventario</a>
-            <a href="pos.html">💳 Punto de Venta</a>
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b" class="active">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
         </nav>
     </aside>
 
@@ -30,16 +36,16 @@
 
         <!-- PESTAÑAS DE NAVEGACIÓN INTERNA -->
         <div class="tab-navigation">
-            <button class="tab-btn active" onclick="switchTab('buscar')">🔍 Buscar Expedientes</button>
-            <button class="tab-btn" onclick="switchTab('nuevo')">➕ Nuevo Registro</button>
+            <button type="button" class="tab-btn active" onclick="switchTab('buscar')">🔍 Buscar Expedientes</button>
+            <button type="button" class="tab-btn" onclick="switchTab('nuevo')">➕ Nuevo Registro</button>
         </div>
 
         <!-- VISTA 1: BÚSQUEDA Y LISTADO DE EXPEDIENTES -->
-        <div id="tab-buscar" class="tab-content active">
+        <div id="buscar" class="tab-content active">
             <div class="card">
                 <div class="search-bar">
                     <input type="text" id="searchInput" placeholder="Buscar por Nombre del dueño, Mascota, Teléfono o ID...">
-                    <button class="btn btn-primary" onclick="cargarExpedientes()">Buscar</button>
+                    <button type="button" class="btn btn-primary" onclick="buscarExpedientesDesdeInput()">Buscar</button>
                 </div>
             </div>
 
@@ -52,28 +58,22 @@
                             <th>Especie / Raza</th>
                             <th>Dueño</th>
                             <th>Teléfono</th>
-                            <th>Acción</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
-                    <tbody id="patientTableBody">
-                        <tr>
-                            <td><strong>EXP-001</strong></td>
-                            <td>Max</td>
-                            <td><span class="badge badge-dog">Perro</span> Golden Retriever</td>
-                            <td>Juan Pérez</td>
-                            <td>555-1234</td>
-                            <td>
-                                <a href="historial.html?id=1" class="btn-action">📋 Historial</a>
-                                <a href="consulta.html?id=1" class="btn-action">🩺 Consulta</a>
-                            </td>
-                        </tr>
-                    </tbody>
+                    <tbody id="patientTableBody"></tbody>
                 </table>
+                <div class="expedientes-load-more">
+                    <button type="button" id="btnCargarMasExpedientes" class="btn btn-secondary is-hidden"
+                            onclick="cargarMasExpedientes()">
+                        Cargar más expedientes
+                    </button>
+                </div>
             </div>
         </div>
 
         <!-- VISTA 2: FORMULARIO DE NUEVO REGISTRO -->
-        <div id="tab-nuevo" class="tab-content" style="display: none;">
+        <div id="nuevo" class="tab-content">
             <div class="card">
                 <h3>1. Datos del Dueño</h3>
                 <form id="expedienteForm" onsubmit="guardarExpediente(event)">
@@ -90,9 +90,17 @@
                             <label for="duenoTelefono">Teléfono *</label>
                             <input type="text" id="duenoTelefono" required>
                         </div>
+                        <div class="form-group">
+                            <label for="duenoCorreo">Correo</label>
+                            <input type="email" id="duenoCorreo">
+                        </div>
+                        <div class="form-group">
+                            <label for="duenoDireccion">Dirección</label>
+                            <input type="text" id="duenoDireccion">
+                        </div>
                     </div>
 
-                    <h3 style="margin-top: 1.5rem;">2. Datos de la Mascota</h3>
+                    <h3 class="expedientes-section-title">2. Datos de la Mascota</h3>
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="mascotaNombre">Nombre de la Mascota *</label>
@@ -111,16 +119,122 @@
                             <label for="mascotaRaza">Raza</label>
                             <input type="text" id="mascotaRaza">
                         </div>
+                        <div class="form-group">
+                            <label for="mascotaSexo">Sexo *</label>
+                            <select id="mascotaSexo" required>
+                                <option value="M">Macho (M)</option>
+                                <option value="H">Hembra (H)</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div style="margin-top: 1.5rem; text-align: right;">
+                    <div class="expedientes-form-actions">
                         <button type="submit" class="btn btn-success">💾 Guardar Expediente</button>
                     </div>
                 </form>
             </div>
         </div>
     </main>
-    <script src="api.js"></script>
-    <script src="script.js"></script>
+
+    <!-- MODAL: EDITAR EXPEDIENTE -->
+    <div class="modal" id="modalEditarExpediente" aria-hidden="true">
+        <div class="modal-content expedientes-modal" role="dialog" aria-modal="true"
+             aria-labelledby="tituloEditarExpediente">
+            <div class="modal-header">
+                <h3 id="tituloEditarExpediente">✏️ Editar expediente</h3>
+                <button type="button" class="close-modal" onclick="cerrarModalEditarExpediente()"
+                        aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="formEditarExpediente" onsubmit="actualizarExpediente(event)">
+                <input type="hidden" id="editIdMascota">
+
+                <h4 class="expedientes-form-section">Datos del dueño</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="editDuenoNombre">Nombre(s) *</label>
+                        <input type="text" id="editDuenoNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDuenoApellido">Apellido(s) *</label>
+                        <input type="text" id="editDuenoApellido" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDuenoTelefono">Teléfono *</label>
+                        <input type="text" id="editDuenoTelefono" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDuenoCorreo">Correo</label>
+                        <input type="email" id="editDuenoCorreo">
+                    </div>
+                    <div class="form-group">
+                        <label for="editDuenoDireccion">Dirección</label>
+                        <input type="text" id="editDuenoDireccion">
+                    </div>
+                </div>
+
+                <h4 class="expedientes-form-section">Datos de la mascota</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="editMascotaNombre">Nombre de la Mascota *</label>
+                        <input type="text" id="editMascotaNombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editMascotaEspecie">Especie *</label>
+                        <select id="editMascotaEspecie" required>
+                            <option value="Perro">Perro</option>
+                            <option value="Gato">Gato</option>
+                            <option value="Ave">Ave</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editMascotaRaza">Raza</label>
+                        <input type="text" id="editMascotaRaza">
+                    </div>
+                    <div class="form-group">
+                        <label for="editMascotaSexo">Sexo *</label>
+                        <select id="editMascotaSexo" required>
+                            <option value="M">Macho (M)</option>
+                            <option value="H">Hembra (H)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="expedientes-modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalEditarExpediente()">Cancelar</button>
+                    <button type="submit" class="btn btn-success" id="btnGuardarEdicionExpediente">💾 Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMAR BAJA LÓGICA -->
+    <div class="modal" id="modalBajaExpediente" aria-hidden="true">
+        <div class="modal-content expedientes-modal-confirm" role="dialog" aria-modal="true"
+             aria-labelledby="tituloBajaExpediente">
+            <div class="modal-header">
+                <h3 id="tituloBajaExpediente">🗑️ Dar de baja expediente</h3>
+                <button type="button" class="close-modal" onclick="cerrarModalBajaExpediente()"
+                        aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="expedientes-warning">
+                <strong id="bajaExpedienteNombre">Paciente</strong>
+                <span id="bajaExpedienteCodigo"></span>
+            </div>
+            <p class="expedientes-warning-text">
+                La mascota dejará de aparecer en los listados, el punto de venta y las citas nuevas.
+                Su historial clínico se conserva y no se elimina de la base de datos.
+            </p>
+            <div class="expedientes-modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModalBajaExpediente()">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarBajaExpediente"
+                        onclick="confirmarBajaExpediente()">Dar de baja</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="script.js?v=20261210-fase2b"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
 </body>
 </html>

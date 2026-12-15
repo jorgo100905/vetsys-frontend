@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración inicial - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="login.css?v=20261210-fase2">
+    <link rel="stylesheet" href="setup.css?v=20261210-fase2">
+</head>
+<body class="login-page">
+
+    <div class="login-card setup-card">
+        <h1>🐾 VetSys</h1>
+        <p>Configuración inicial de la clínica</p>
+        <p class="setup-help">
+            Este asistente se muestra una sola vez. Crea la clínica y el primer usuario
+            administrador; después podrás agregar al resto del personal.
+        </p>
+
+        <div id="setupError" class="error-msg"></div>
+
+        <form id="formSetup">
+            <h2 class="setup-section-title">Datos de la clínica</h2>
+            <div class="setup-grid">
+                <div class="form-group setup-full">
+                    <label for="nombreClinica">Nombre de la clínica *</label>
+                    <input type="text" id="nombreClinica" required maxlength="150" placeholder="Clínica Veterinaria...">
+                </div>
+                <div class="form-group setup-full">
+                    <label for="direccion">Dirección</label>
+                    <input type="text" id="direccion" maxlength="200" placeholder="Calle, número, colonia">
+                </div>
+                <div class="form-group">
+                    <label for="telefono">Teléfono</label>
+                    <input type="text" id="telefono" maxlength="40" placeholder="(639) 000-0000">
+                </div>
+                <div class="form-group">
+                    <label for="correo">Correo</label>
+                    <input type="email" id="correo" maxlength="120" placeholder="contacto@clinica.com">
+                </div>
+                <div class="form-group">
+                    <label for="veterinarioResponsable">Veterinario responsable</label>
+                    <input type="text" id="veterinarioResponsable" maxlength="120" placeholder="Nombre completo">
+                </div>
+                <div class="form-group">
+                    <label for="cedula">Cédula profesional</label>
+                    <input type="text" id="cedula" maxlength="60" placeholder="CED-00000000">
+                </div>
+                <div class="form-group">
+                    <label for="impuestoIva">IVA (%)</label>
+                    <input type="number" id="impuestoIva" min="0" max="100" step="0.01" value="16">
+                </div>
+            </div>
+
+            <h2 class="setup-section-title">Primer administrador</h2>
+            <div class="setup-grid">
+                <div class="form-group setup-full">
+                    <label for="adminNombre">Nombre completo *</label>
+                    <input type="text" id="adminNombre" required maxlength="120" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="adminUsername">Usuario *</label>
+                    <input type="text" id="adminUsername" required minlength="3" maxlength="50"
+                           pattern="[A-Za-z0-9._-]+" autocomplete="username"
+                           placeholder="Ej. dra.armendariz">
+                </div>
+                <div class="form-group">
+                    <label for="adminPassword">Contraseña *</label>
+                    <input type="password" id="adminPassword" required minlength="8"
+                           autocomplete="new-password" placeholder="Mínimo 8, letras y números">
+                </div>
+                <div class="form-group setup-full">
+                    <label for="adminPassword2">Repetir contraseña *</label>
+                    <input type="password" id="adminPassword2" required minlength="8"
+                           autocomplete="new-password">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary login-btn" id="btnSetup">
+                🚀 Crear clínica e iniciar
+            </button>
+        </form>
+    </div>
+
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="setup.js?v=20261210-fase2"></script>
+</body>
+</html>

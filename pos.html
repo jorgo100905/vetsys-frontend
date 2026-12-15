@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Punto de Venta - VetSys</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="pos.css">
+    <link rel="stylesheet" href="style.css?v=20261210-fase2">
+    <link rel="stylesheet" href="pos.css?v=20261210-fase2">
 </head>
 <body>
 
@@ -15,11 +15,16 @@
             <h2>🐾 VetSys</h2>
         </div>
         <nav class="sidebar-menu">
-            <a href="index.html">📋 Expedientes</a>
-            <a href="consulta.html">🩺 Consulta Médica</a>
-            <a href="historial.html">📜 Historiales</a>
-            <a href="inventario.html">📦 Inventario</a>
-            <a href="pos.html" class="active">💳 Punto de Venta</a>
+            <a href="index.html?v=20261210-fase2">📊 Dashboard</a>
+            <a href="citas.html?v=20261210-fase2">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261210-fase2b">📋 Expedientes</a>
+            <a href="consulta.html?v=20261210-fase2">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261210-fase2">📜 Historiales</a>
+            <a href="inventario.html?v=20261210-fase2">📦 Inventario</a>
+            <a href="pos.html?v=20261210-fase2" class="active">💳 Punto de Venta</a>
+            <a href="reportes.html?v=20261210-fase2b">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261210-fase2b">🏥 Hospitalización</a>
+            <a href="config.html?v=20261210-fase2">⚙️ Configuración</a>
         </nav>
     </aside>
 
@@ -41,11 +46,11 @@
                         <input type="text" id="posSearchInput" placeholder="🔍 Escanear código de barras o buscar producto/servicio...">
                     </div>
                     <div class="category-pills">
-                        <button class="pill active" onclick="filtrarCategoria('TODOS')">Todos</button>
-                        <button class="pill" onclick="filtrarCategoria('SERVICIOS')">🩺 Consultas/Servicios</button>
-                        <button class="pill" onclick="filtrarCategoria('MEDICAMENTO')">💊 Farmacia</button>
-                        <button class="pill" onclick="filtrarCategoria('ALIMENTO')">🦴 Alimentos</button>
-                        <button class="pill" onclick="filtrarCategoria('ACCESORIO')">🧼 Estética/Otros</button>
+                        <button class="pill active" onclick="filtrarCategoria('TODOS', this)">Todos</button>
+                        <button class="pill" onclick="filtrarCategoria('SERVICIOS', this)">🩺 Consultas/Servicios</button>
+                        <button class="pill" onclick="filtrarCategoria('MEDICAMENTO', this)">💊 Farmacia</button>
+                        <button class="pill" onclick="filtrarCategoria('ALIMENTO', this)">🦴 Alimentos</button>
+                        <button class="pill" onclick="filtrarCategoria('ACCESORIO', this)">🧼 Estética/Otros</button>
                     </div>
                 </div>
 
@@ -95,7 +100,7 @@
                             <span id="lblSubtotal">$0.00</span>
                         </div>
                         <div class="summary-row">
-                            <span>IVA (16%):</span>
+                            <span id="lblIvaTitulo">IVA (16%):</span>
                             <span id="lblIva">$0.00</span>
                         </div>
                         <div class="summary-row total">
@@ -134,9 +139,9 @@
     <div class="modal" id="modalTicket">
         <div class="modal-content ticket-modal">
             <div class="ticket-header">
-                <h3>🐾 Clínica Veterinaria VetSys</h3>
-                <p>Av. Principal #100, Saucillo, Chih.</p>
-                <p>Tel: (639) 123-4567</p>
+                <h3 id="ticketClinicaNombre">Clínica Veterinaria VetSys</h3>
+                <p id="ticketClinicaDireccion">Av. Principal #100, Saucillo, Chih.</p>
+                <p id="ticketClinicaTelefono">Tel: (639) 123-4567</p>
                 <hr>
                 <p id="ticketFechaHora"></p>
                 <p id="ticketCliente"></p>
@@ -148,15 +153,19 @@
             <div class="ticket-footer">
                 <p id="ticketTotal"></p>
                 <p id="ticketPagoMetodo"></p>
+                <p id="ticketCambio"></p>
                 <br>
                 <p>¡Gracias por confiar la salud de su mascota con nosotros!</p>
-                <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir Ticket</button>
-                <button class="btn-secondary" onclick="cerrarTicket()">Cerrar</button>
+                <div class="ticket-actions">
+                    <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir Ticket</button>
+                    <button class="btn btn-secondary" onclick="cerrarTicket()">Cerrar</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <script src="api.js"></script>
-    <script src="pos.js"></script>
+    <script src="api.js?v=20261214-fase4"></script>
+    <script src="pos.js?v=20261210-fase2"></script>
+    <script src="auth.js?v=20261210-fase2"></script>
 </body>
 </html>

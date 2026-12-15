@@ -1,0 +1,90 @@
+/* ==========================================================================
+   HOSPITALIZACIÓN - TARJETAS, MONITOREO Y MODALES
+   ========================================================================== */
+
+.hosp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.patient-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    border-top: 4px solid #3182ce;
+}
+
+.patient-card.alta {
+    border-top-color: #a0aec0;
+    opacity: 0.75;
+}
+
+.jaula-tag {
+    background: #ebf8ff;
+    color: #2b6cb0;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.hosp-modal-ingreso {
+    max-width: 500px;
+}
+
+.hosp-modal-monitoreo {
+    max-width: 650px;
+}
+
+.hosp-form-spaced {
+    margin-top: 1rem;
+}
+
+.hosp-modal-actions {
+    margin-top: 1.5rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.hosp-modal-actions-compact {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.hosp-monitoreo-historial {
+    max-height: 200px;
+    overflow-y: auto;
+    margin: 1rem 0;
+    border: 1px solid #e2e8f0;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.hosp-monitoreo-title {
+    margin: 1rem 0 0.5rem;
+    color: #2b6cb0;
+}
+
+.hosp-monitoreo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+}
+
+@media (max-width: 640px) {
+    .hosp-monitoreo-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hosp-modal-actions,
+    .hosp-modal-actions-compact {
+        flex-direction: column;
+    }
+}
