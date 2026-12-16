@@ -1,7 +1,7 @@
 VetSys - Sistema de Gestion Veterinaria
-Entrega de codigo y aplicacion - Fase 4
-Actualizacion: 14 de diciembre de 2026
-Version de assets: 20261214-fase4
+Entrega de codigo y aplicacion - Fase 5
+Actualizacion: 15 de diciembre de 2026
+Version de assets: 20261215-fase5
 
 CONTENIDO
 ---------
@@ -14,13 +14,19 @@ CONTENIDO
 - README.md con instalacion, arquitectura, roles, seguridad y respaldos.
 - Scripts de respaldo: respaldar_db.py y programar_respaldo.ps1.
 - Asistente de primera ejecucion: setup.html / setup.js.
-- Verificacion de la fase: VERIFICACION_FASE4_2026-12-14.txt.
+- Activacion de licencia: activacion.html, activacion.css y activacion.js.
+- Licenciamiento backend: vetsys-backend/licencia.py y vetsys-backend/main.py.
+- Herramienta del desarrollador: licencias-dev/generar_licencia.py (NO se
+  incluye en el instalador ni en el paquete cliente).
+- Verificacion de la fase: VERIFICACION_FASE5_2026-12-15.txt.
 - Documentacion tecnica y manual de usuario en el ZIP de documentacion.
 
-IMPORTANTE: esta entrega NO incluye vetsys.db ni .vetsys_secret. Ambos se
-crean en la computadora del cliente. Nunca distribuyas una base con datos de
-prueba ni el secreto JWT de otra instalacion. El instalador tampoco borra los
-datos del usuario al desinstalar.
+IMPORTANTE: esta entrega NO incluye vetsys.db, .vetsys_secret, vetsys.lic ni
+ninguna llave privada. La base y el secreto se crean en la computadora del
+cliente; la licencia se emite para el Hardware ID de cada equipo y se activa
+desde la interfaz. Nunca distribuyas una base con datos de prueba, el secreto
+JWT de otra instalacion, licencias emitidas ni licencias-dev/llaves/private_key.pem.
+El instalador tampoco borra los datos del usuario al desinstalar.
 
 REQUISITOS
 ----------
@@ -43,8 +49,12 @@ INSTALACION PARA EL USUARIO FINAL
    escritorio y en el menu Inicio.
 3. Abre VetSys. Electron reserva un puerto libre, inicia el servidor local,
    espera GET /api/health y muestra el login en una ventana maximizada.
-4. La primera vez, el login redirige al asistente de configuracion inicial.
-5. Al cerrar la ventana, el servidor se detiene. El puerto cambia en el
+4. Si no hay una licencia activa para este equipo, la interfaz redirige a
+   activacion.html. Copia el Hardware ID (XXXX-XXXX-XXXX-XXXX), solicita al
+   proveedor el archivo vetsys.lic y cargalo o pega su JSON/Base64. Al activar,
+   vuelve al inicio de sesion y se habilitan las escrituras.
+5. La primera vez, el login redirige al asistente de configuracion inicial.
+6. Al cerrar la ventana, el servidor se detiene. El puerto cambia en el
    siguiente arranque.
 
 El instalador no esta firmado digitalmente. Windows puede mostrar SmartScreen;
@@ -58,6 +68,7 @@ Todos los datos se guardan en:
 
   vetsys.db                 Base SQLite.
   .vetsys_secret            Secreto JWT local.
+  vetsys.lic                Licencia Ed25519 activada en este equipo.
   respaldos\                Respaldos manuales y automaticos.
   vetsys-server.log         Registro del backend.
   vetsys-electron.log       Registro de arranque y cierre de Electron.
@@ -123,6 +134,51 @@ ARQUITECTURA DE ESCRITORIO
   proceso. Esto cubre el lanzador one-file de PyInstaller, que puede dejar vivo
   un proceso hijo. Un segundo intento de cierre espera a que termine el
   taskkill antes de salir.
+
+LICENCIAMIENTO OFFLINE (FASE 5)
+-------------------------------
+- Cada equipo se identifica con un Hardware ID de 16 caracteres hexadecimales
+  (XXXX-XXXX-XXXX-XXXX) calculado con SHA-256 del UUID de placa base y del
+  serial del disco de sistema. Se muestra en activacion.html y se puede copiar.
+- La licencia es un JSON firmado con Ed25519:
+    {"version": 1, "payload": {...}, "signature": "<base64>"}
+  Campos del payload: licencia_id, hardware_id, clinica, expiracion,
+  max_usuarios y emitida. La expiracion admite YYYY-MM-DD (valida hasta el
+  final de ese dia) o PERPETUA.
+- El backend solo contiene la llave publica Ed25519. La llave privada vive en
+  licencias-dev/llaves/private_key.pem, fuera del instalador, ignorada por Git
+  y nunca debe copiarse al cliente. Respalda esa llave en un lugar seguro.
+- Al iniciar, el backend valida %LOCALAPPDATA%\VetSys\Data\vetsys.lic y registra
+  el resultado en vetsys-server.log. Para cambiar la ruta puede usarse
+  VETSYS_LICENSE_FILE.
+- GET /api/licencia/estado: estado publico, Hardware ID y datos de la licencia.
+- POST /api/licencia/activar: acepta un archivo .lic multipart, JSON con los
+  campos licencia/base64, o texto JSON/Base64. Valida firma, hardware, formato y
+  vigencia antes de guardar de forma atomica; un intento fallido no sobrescribe
+  una licencia valida existente.
+- Sin licencia activa o con licencia expirada, las escrituras POST/PUT/PATCH/
+  DELETE de /api/* responden HTTP 402, excepto /api/licencia/*, /api/login y
+  /api/health. Las lecturas siguen disponibles; /api/setup/inicializar tambien
+  queda bloqueado hasta activar.
+- La interfaz activacion.html/activacion.css/activacion.js muestra estado,
+  Hardware ID con boton de copiar, carga de archivo .lic y pegado de la llave.
+  auth.js intercepta respuestas 402 y redirige a la activacion; login.js y
+  setup.js comprueban la licencia antes de continuar.
+- max_usuarios se aplica en POST /api/usuarios: al alcanzar el limite responde
+  HTTP 403.
+
+Uso del generador (solo desarrollador, fuera del paquete cliente):
+  python licencias-dev\generar_licencia.py --init-keys
+  python licencias-dev\generar_licencia.py --hardware-id XXXX-XXXX-XXXX-XXXX ^
+    --clinica "Nombre de la clinica" --expiracion 2027-12-31 ^
+    --max-usuarios 10 --output vetsys.lic
+
+Opciones: --expiracion YYYY-MM-DD o PERPETUA; --max-usuarios entero >= 1;
+--output archivo de salida; --force sobrescribe; --key-dir usa otro directorio
+de llaves. Si se pierde la llave privada no se pueden emitir licencias nuevas
+para la llave publica actual; si se filtra, genera un par nuevo, actualiza
+PUBLIC_KEY_PEM en vetsys-backend/licencia.py, recompila vetsys-server.exe y el
+instalador y emite licencias nuevas. Consulta licencias-dev/README.md.
 
 CAMBIOS PRINCIPALES DE LA FASE 4
 --------------------------------
@@ -216,12 +272,13 @@ La base local de esta computadora ya fue migrada en:
 Los respaldos previos a cada fase estan en:
   %LOCALAPPDATA%\VetSys\Data\respaldos
 
-La migracion de Fase 4 no cambia el esquema de forma destructiva. Para
-actualizar:
+La migracion de Fase 5 no cambia el esquema ni reemplaza la base; agrega la
+validacion de licencia. Para actualizar:
 1. Descarga un respaldo desde Configuracion o ejecuta respaldar_db.py.
 2. Instala la nueva version sobre la anterior (o sustituye el codigo).
 3. Inicia VetSys; las migraciones son idempotentes.
-4. Verifica los conteos y la integridad antes de continuar operando.
+4. Si el equipo no tiene licencia, activa vetsys.lic desde activacion.html.
+5. Verifica los conteos y la integridad antes de continuar operando.
 
 Si necesitas volver atras, restaura el archivo .db desde Configuracion.
 La restauracion invalida todas las sesiones abiertas.
@@ -250,6 +307,22 @@ Al terminar, todas las sesiones se invalidan y debes iniciar sesion de nuevo.
 
 VERIFICACION
 ------------
+La Fase 5 se valido sin modificar la base real:
+- backend fuente: 29/29 comprobaciones (estado inactivo, HTTP 402 en escrituras
+  y setup, exenciones de login/health/licencia, activacion JSON/Base64/multipart,
+  rechazo de licencias invalidas/expiradas/de otro equipo, lecturas permitidas y
+  limite de usuarios).
+- backend empaquetado: 20/20 comprobaciones (logs de licencia, activacion,
+  persistencia tras reinicio, licencia expirada con 402, lecturas y limite de
+  usuarios).
+- interfaz en navegador: redireccion a activacion sin licencia, Hardware ID y
+  estado visibles, activacion pegando JSON y cargando archivo .lic, redireccion
+  a login/setup, interceptacion de 402 y pantalla de licencia expirada.
+- Electron empaquetado e instalado: smoke test con licencia activa, cierre limpio
+  y sin procesos huerfanos.
+- instalador: instalacion y desinstalacion silenciosas; datos de prueba en
+  LOCALAPPDATA temporal conservados. La base real no fue tocada.
+
 La Fase 4 se valido sin tocar la base real:
 - servidor empaquetado: health 200 en puerto libre;
 - CORS: Origin null y http://127.0.0.1:9999 permitidos; preflight correcto;
@@ -281,6 +354,10 @@ PENDIENTES RECOMENDADOS
 - Revisar las contrasenas de las cuentas restantes y rotar las que provengan de
   demostraciones anteriores.
 - Firmar digitalmente el instalador para evitar advertencias SmartScreen.
+- Respaldar licencias-dev/llaves/private_key.pem en un lugar seguro y nunca
+  incluirla en el instalador, ZIP o repositorio.
+- Renovar la licencia antes de su fecha de expiracion y emitir una nueva si
+  cambia la placa base o el disco de sistema.
 - HTTPS y cookies HttpOnly con proteccion CSRF para acceso por red.
 - Autenticacion de dos factores y recuperacion de contrasena.
 - Pantalla de consulta de auditoria y restauracion controlada de bajas logicas.
@@ -290,7 +367,9 @@ PENDIENTES RECOMENDADOS
 DOCUMENTACION
 -------------
 El README.md de la raiz describe la instalacion, la arquitectura de Electron,
-la compilacion, la migracion, los respaldos y los cambios. Los manuales tecnico
-y de usuario se entregan por separado en el ZIP de documentacion de la Fase 4.
-La captura de configuracion puede mostrar la version previa; el texto describe
-la tarjeta de respaldos y restauracion.
+la compilacion, la migracion, los respaldos, el licenciamiento y los cambios.
+Los manuales tecnico y de usuario se entregan por separado en el ZIP de
+documentacion de la Fase 5, que incluye el complemento de licenciamiento
+offline (Actualizacion_Fase5_VetSys.docx/.pdf). La captura de configuracion
+puede mostrar la version previa; el texto describe la tarjeta de respaldos y
+restauracion.

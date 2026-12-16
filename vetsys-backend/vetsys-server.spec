@@ -25,6 +25,7 @@ for paquete in (
     "argon2",
     "jwt",
     "multipart",
+    "cryptography",
 ):
     hiddenimports += collect_submodules(paquete)
 

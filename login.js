@@ -3,9 +3,20 @@
 // ==========================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
+    // La licencia es previa al inicio de sesión: sin licencia se muestra activación.
+    try {
+        const licencia = await API.get('licencia/estado');
+        if (licencia && !licencia.activa) {
+            window.location.href = 'activacion.html?v=20261215-fase5';
+            return;
+        }
+    } catch (error) {
+        console.warn('No se pudo comprobar la licencia:', error);
+    }
+
     // Si ya hay sesión activa, mandar directo al Dashboard
     if (localStorage.getItem('vetsys_usuario') && localStorage.getItem('vetsys_token')) {
-        window.location.href = 'index.html?v=20261210-fase2';
+        window.location.href = 'index.html?v=20261215-fase5';
         return;
     }
 
@@ -13,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const estado = await API.get('setup/estado');
         if (estado && estado.requiere_setup) {
-            window.location.href = 'setup.html?v=20261210-fase2';
+            window.location.href = 'setup.html?v=20261215-fase5';
             return;
         }
     } catch (error) {
@@ -50,7 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }));
 
             // Redirigir al sistema principal
-            window.location.href = 'index.html?v=20261210-fase2';
+            window.location.href = 'index.html?v=20261215-fase5';
         } catch (error) {
             console.error('Fallo de autenticación:', error);
             errorDiv.textContent = error.message || 'Usuario o contraseña incorrectos';

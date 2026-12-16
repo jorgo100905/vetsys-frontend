@@ -1,0 +1,392 @@
+/* ==========================================================================
+   VETSYS - PANTALLA DE ACTIVACIÓN DE LICENCIA
+   ========================================================================== */
+
+body.activation-page {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-y: auto;
+}
+
+.activation-card {
+    width: min(780px, 100%);
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    margin: auto 0;
+}
+
+.activation-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.6rem 2rem;
+    color: #ffffff;
+    background: linear-gradient(120deg, #1a4971 0%, #2b6cb0 55%, #319795 100%);
+}
+
+.activation-logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.9rem;
+    flex: 0 0 auto;
+}
+
+.activation-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
+}
+
+.activation-header p {
+    margin: 0.25rem 0 0;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.95rem;
+}
+
+.activation-body {
+    padding: 1.6rem 2rem 1.8rem;
+    display: grid;
+    gap: 1.4rem;
+}
+
+.activation-status-card {
+    background: #f7fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 5px solid #a0aec0;
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+}
+
+.activation-status-card[data-estado="activa"] {
+    background: #f0fff4;
+    border-color: #9ae6b4;
+    border-left-color: #38a169;
+}
+
+.activation-status-card[data-estado="inactiva"],
+.activation-status-card[data-estado="cargando"] {
+    background: #fffaf0;
+    border-color: #fbd38d;
+    border-left-color: #dd6b20;
+}
+
+.activation-status-card[data-estado="expirada"],
+.activation-status-card[data-estado="firma_invalida"],
+.activation-status-card[data-estado="hardware_no_coincide"],
+.activation-status-card[data-estado="formato_invalido"],
+.activation-status-card[data-estado="error"] {
+    background: #fff5f5;
+    border-color: #feb2b2;
+    border-left-color: #c53030;
+}
+
+.activation-status-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+}
+
+.activation-badge {
+    display: inline-block;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #4a5568;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.activation-status-card[data-estado="activa"] .activation-badge {
+    background: #c6f6d5;
+    color: #22543d;
+}
+
+.activation-status-card[data-estado="inactiva"] .activation-badge,
+.activation-status-card[data-estado="cargando"] .activation-badge {
+    background: #feebc8;
+    color: #7b341e;
+}
+
+.activation-status-card[data-estado="expirada"] .activation-badge,
+.activation-status-card[data-estado="firma_invalida"] .activation-badge,
+.activation-status-card[data-estado="hardware_no_coincide"] .activation-badge,
+.activation-status-card[data-estado="formato_invalido"] .activation-badge,
+.activation-status-card[data-estado="error"] .activation-badge {
+    background: #fed7d7;
+    color: #822727;
+}
+
+.activation-status-card h2 {
+    margin: 0 0 0.3rem;
+    font-size: 1.15rem;
+    color: #2d3748;
+}
+
+.activation-status-card p {
+    margin: 0;
+    color: #4a5568;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.activation-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(160, 174, 192, 0.35);
+}
+
+.activation-details[hidden] {
+    display: none;
+}
+
+.activation-details div {
+    min-width: 0;
+}
+
+.activation-details dt {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #718096;
+    margin-bottom: 0.15rem;
+}
+
+.activation-details dd {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #2d3748;
+    overflow-wrap: anywhere;
+}
+
+.activation-section {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1.25rem;
+}
+
+.activation-section h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.1rem;
+    color: #2b6cb0;
+}
+
+.activation-help,
+.activation-hint {
+    margin: 0 0 0.8rem;
+    color: #718096;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.activation-hint {
+    margin: 0.55rem 0 0;
+    font-size: 0.8rem;
+}
+
+.activation-hardware-box {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    background: #edf2f7;
+    border: 1px dashed #a0aec0;
+    border-radius: 10px;
+}
+
+.activation-hardware-box code {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #1a365d;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.activation-copy-btn {
+    flex: 0 0 auto;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.85rem;
+}
+
+.activation-form {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.activation-file-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    background: #f7fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+}
+
+.activation-file-label {
+    display: inline-block;
+    padding: 0.45rem 0.7rem;
+    border-radius: 6px;
+    background: #2b6cb0;
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.activation-file-label:hover {
+    background: #1a4971;
+}
+
+#archivoLicencia {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.activation-file-label:focus-within {
+    outline: 2px solid #90cdf4;
+    outline-offset: 2px;
+}
+
+.activation-file-name {
+    color: #4a5568;
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+}
+
+.activation-textarea-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #4a5568;
+}
+
+#licenciaTexto {
+    width: 100%;
+    min-height: 130px;
+    resize: vertical;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #cbd5e0;
+    border-radius: 8px;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #2d3748;
+    background: #ffffff;
+}
+
+.activation-error,
+.activation-success {
+    display: none;
+    padding: 0.7rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.activation-error {
+    background: #fed7d7;
+    color: #822727;
+    border: 1px solid #feb2b2;
+}
+
+.activation-success {
+    background: #c6f6d5;
+    color: #22543d;
+    border: 1px solid #9ae6b4;
+}
+
+.activation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+    margin-top: 0.25rem;
+}
+
+.activation-submit-btn {
+    flex: 1 1 220px;
+    padding: 0.75rem 1rem;
+    margin: 0;
+}
+
+.activation-login-link {
+    flex: 0 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+}
+
+.activation-footer {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.8rem;
+    color: #a0aec0;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.activation-footer p {
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    body.activation-page {
+        padding: 0.75rem;
+    }
+
+    .activation-header {
+        padding: 1.2rem 1.1rem;
+    }
+
+    .activation-body {
+        padding: 1.1rem 1.1rem 1.3rem;
+    }
+
+    .activation-details {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+
+    .activation-hardware-box {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .activation-hardware-box code {
+        text-align: center;
+        font-size: 1.25rem;
+    }
+
+    .activation-copy-btn {
+        width: 100%;
+    }
+}

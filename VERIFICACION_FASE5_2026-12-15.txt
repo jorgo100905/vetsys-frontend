@@ -1,0 +1,165 @@
+VetSys - Verificacion de la Fase 5
+Licenciamiento offline Ed25519 vinculado al Hardware ID del equipo
+Fecha: 15 de diciembre de 2026
+Version de assets: 20261215-fase5
+
+ENTORNO DE PRUEBA
+-----------------
+- Windows 11 10.0.22000 (x64).
+- Python 3.13.7.
+- cryptography 46.0.7.
+- PyInstaller 6.22.3.
+- Node.js 26.15.0 (portatil), npm 11.21.3.
+- Electron 45.7.0.
+- electron-builder 26.18.0.
+- Hardware ID del equipo de prueba: C8A9-FB40-8604-A6F6.
+
+ARTEFACTOS FINALES
+------------------
+- vetsys-backend\dist\vetsys-server.exe
+  Tamano: 25.362.646 bytes
+  SHA-256: FF6F15C1F11AAD0144D90FDF61074437FB4165806DE5CF3319FBF926A862BE90
+
+- dist\VetSys-Setup-1.0.0.exe (misma copia en la raiz de la entrega)
+  Tamano: 135.907.924 bytes
+  SHA-256: 9AE9702E32D9600825679B9112E02ACF05C1665C9160FB69174ECB430E1521BA
+  Firma Authenticode: NotSigned.
+
+- dist\win-unpacked\resources\app.asar (build de prueba)
+  Tamano: 528.479 bytes
+  SHA-256: F86888DE779E6DE501B29BD7189B0ADC4199FA0798544E640096F9DD2CF78003
+
+- dist\win-unpacked\resources\vetsys-server.exe
+  Tamano: 25.362.646 bytes
+  SHA-256: FF6F15C1F11AAD0144D90FDF61074437FB4165806DE5CF3319FBF926A862BE90
+  (identico al servidor empaquetado en vetsys-backend\dist).
+
+El SHA-256 del ZIP de codigo y del ZIP de documentacion se publica en
+HASHES_ENTREGA.txt.
+
+LLAVES Y GENERADOR
+------------------
+- Par Ed25519 creado en licencias-dev\llaves\.
+- public_key.pem coincide con PUBLIC_KEY_PEM en vetsys-backend\licencia.py.
+- private_key.pem esta en .gitignore y no se copio al proyecto empaquetado,
+  al instalador, a app.asar ni a los ZIP de entrega.
+- generar_licencia.py --init-keys no sobrescribe llaves existentes.
+- Se probaron argumentos invalidos, creacion de licencia, salida JSON firmada,
+  expiracion YYYY-MM-DD, PERPETUA y proteccion contra sobrescritura sin --force.
+
+PRUEBAS DEL BACKEND FUENTE
+--------------------------
+Suite ejecutada con Uvicorn y requests sobre una carpeta de datos temporal:
+29/29 comprobaciones correctas.
+
+1. Sin licencia:
+   GET /api/licencia/estado -> 200, activa=false, estado=inactiva,
+   hardware_id=C8A9-FB40-8604-A6F6.
+   GET /api/health -> 200.
+   POST /api/setup/inicializar -> 402.
+   POST /api/login -> exento de licencia (no devuelve 402).
+   POST /api/usuarios y otras escrituras -> 402.
+
+2. Activacion:
+   POST /api/licencia/activar con JSON {"licencia": ...} -> 200.
+   POST /api/licencia/activar con Base64 -> 200.
+   POST /api/licencia/activar multipart con archivo .lic -> 200.
+   Archivo guardado en %LOCALAPPDATA%\VetSys\Data\vetsys.lic (ruta temporal
+   en la prueba).
+
+3. Licencias rechazadas:
+   - JSON invalido, firma alterada, payload alterado y version incorrecta.
+   - Licencia expirada (2025-01-01): estado=expirada y escrituras 402.
+   - Licencia de otro Hardware ID: estado=hardware_no_coincide y escrituras 402.
+   - Firma invalida: estado=firma_invalida y escrituras 402.
+   - Un intento fallido no sobrescribio la licencia valida existente.
+
+4. Limite de usuarios:
+   Con max_usuarios=2 y dos usuarios existentes, POST /api/usuarios devuelve
+   403 con detalle del limite; la lectura y las demas rutas conservan RBAC.
+
+PRUEBAS DEL SERVIDOR EMPAQUETADO
+--------------------------------
+Suite ejecutada contra vetsys-backend\dist\vetsys-server.exe en puerto y
+carpeta de datos temporales:
+20/20 comprobaciones correctas.
+
+- Arranque sin licencia: log "Licencia no activa (inactiva)...".
+- GET /api/licencia/estado inactiva; escrituras 402; health y login exentos.
+- Activacion JSON y Base64/multipart; guardado en vetsys.lic.
+- Reinicio del ejecutable: la licencia persiste y el log registra
+  "Licencia activa: clinica=..., hardware=..., expira=..., max_usuarios=...".
+- Reemplazo por licencia expirada: GET /api/licencia/estado informa expirada
+  y POST /api/usuarios responde 402; las lecturas siguen respondiendo.
+- Limite de usuarios y activacion invalida sin sobrescritura.
+
+PRUEBAS DE INTERFAZ (NAVEGADOR)
+-------------------------------
+Frontend servido en 127.0.0.1:5510 y backend fuente con datos temporales:
+- Sin licencia, abrir login.html redirige a activacion.html.
+- activacion.html muestra estado inactivo, Hardware ID y boton de copiar.
+- Pegar el JSON de una licencia valida y pulsar Activar guarda la licencia,
+  muestra exito y redirige a login.html; luego setup.html/login.html continuan.
+- Seleccionar un archivo .lic lee su contenido y completa el formulario.
+- Con licencia activa se muestran clinica, expiracion y maximo de usuarios.
+- En config.html, tras reemplazar la licencia por una expirada, una escritura
+  autenticada recibe 402, auth.js redirige a activacion.html y se muestra
+  "Licencia expirada" con el mensaje "La licencia expiro el 2025-01-01.".
+- Se corrigio .activation-details[hidden] { display: none; } y se actualizo la
+  clave de cache del CSS de activacion.
+
+PRUEBAS DE ELECTRON E INSTALADOR
+--------------------------------
+1. App empaquetada (win-unpacked) con LOCALAPPDATA temporal y licencia activa:
+   VetSys.exe --smoke-test:
+     ok=true, puerto dinamico, healthStatus=200, healthOk=true,
+     hasLoginForm=true, title="Iniciar Sesion - VetSys".
+   Log del servidor: "Licencia activa: clinica=Clinica Prueba Fase 5,
+   hardware=C8A9-FB40-8604-A6F6, expira=2027-12-31, max_usuarios=2".
+   No quedaron procesos VetSys/vetsys-server ni server-runtime.json.
+
+2. Contenido de app.asar:
+   50 archivos; incluye activacion.html/.css/.js, electron-main.js, preload.js,
+   auth.js, login.js, setup.js y api.js.
+   No incluye licencias-dev, private_key.pem, archivos .py ni vetsys-backend.
+
+3. Instalador:
+   Instalacion silenciosa temporal con /S /D=... codigo 0.
+   Recursos instalados: app.asar, vetsys-server.exe y runtime de Electron.
+   Server instalado con SHA-256 igual al empaquetado.
+   App instalada con LOCALAPPDATA temporal y licencia activa:
+     VetSys.exe --smoke-test -> ok=true, health 200, login presente.
+     Log del servidor: "Licencia activa: clinica=Clinica Prueba Fase 5...".
+   Desinstalacion silenciosa posterior: codigo 0, carpeta eliminada, accesos
+   directos eliminados y datos de prueba de LOCALAPPDATA conservados.
+
+BASE REAL
+---------
+Archivo: %LOCALAPPDATA%\VetSys\Data\vetsys.db
+Integridad: PRAGMA integrity_check = ok; modo WAL.
+Conteos: 4 usuarios, 6 propietarios, 6 mascotas, 7 productos, 12 ventas,
+2 consultas y 4 citas.
+SHA-256 y fecha de modificacion sin cambios durante la verificacion de Fase 5:
+19B22BD76FFE1A64473A9EC3C1799254BA406CCAE7BE24F56A1E1A24EF8A5706,
+2026-12-15T19:51:27.2371899Z.
+No se agrego vetsys.lic a la carpeta de datos real durante estas pruebas.
+
+LIMITACIONES Y NOTAS
+--------------------
+- El instalador no esta firmado digitalmente; puede aparecer SmartScreen.
+- La licencia es offline y no tiene revocacion remota ni servidor central.
+- Cambiar la placa base o el disco de sistema puede cambiar el Hardware ID y
+  requerir una licencia nueva.
+- Si se pierde private_key.pem no se pueden emitir licencias nuevas para la
+  llave publica actual; si se filtra, se debe rotar el par y recompilar.
+- La version del producto se mantiene en 1.0.0; la version de assets es
+  20261215-fase5.
+- No se incluyen bases de datos, secretos, licencias emitidas ni llave privada
+  en los paquetes de entrega.
+
+RESULTADO
+---------
+FASE 5 VERIFICADA: el generador Ed25519, el Hardware ID, la validacion y
+activacion de licencias, el bloqueo HTTP 402, el limite de usuarios, la
+interfaz de activacion, el backend empaquetado, el instalador y la base real
+intacta cumplen lo requerido.

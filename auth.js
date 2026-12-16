@@ -25,7 +25,49 @@ const NOMBRES_ROL = {
     CAJERO: 'Cajero'
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+const PAGINA_ACTIVACION = 'activacion.html';
+const VERSION_FASE5 = '?v=20261215-fase5';
+let redireccionActivacionEnCurso = false;
+
+function esPaginaDeActivacion() {
+    const pagina = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    return pagina === PAGINA_ACTIVACION;
+}
+
+function redirigirAActivacion() {
+    if (esPaginaDeActivacion() || redireccionActivacionEnCurso) return;
+    redireccionActivacionEnCurso = true;
+    window.location.href = `${PAGINA_ACTIVACION}${VERSION_FASE5}`;
+}
+
+// Cualquier respuesta HTTP 402 (licencia inactiva/expirada) lleva a la activación.
+function instalarInterceptor402() {
+    if (window.__vetsysInterceptor402 || esPaginaDeActivacion()) return;
+    window.__vetsysInterceptor402 = true;
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+        const respuesta = await fetchOriginal(...args);
+        if (respuesta.status === 402) {
+            redirigirAActivacion();
+        }
+        return respuesta;
+    };
+}
+
+instalarInterceptor402();
+
+document.addEventListener('DOMContentLoaded', async () => {
+    // 0. La licencia se comprueba antes que la sesión: sin licencia no hay escrituras.
+    try {
+        const licencia = await API.get('licencia/estado');
+        if (licencia && !licencia.activa) {
+            redirigirAActivacion();
+            return;
+        }
+    } catch (error) {
+        console.warn('No se pudo comprobar el estado de la licencia:', error);
+    }
+
     const usuarioRaw = localStorage.getItem('vetsys_usuario');
     const token = localStorage.getItem('vetsys_token');
 
@@ -33,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!usuarioRaw || !token) {
         localStorage.removeItem('vetsys_usuario');
         localStorage.removeItem('vetsys_token');
-        window.location.href = 'login.html?v=20261210-fase2';
+        window.location.href = 'login.html?v=20261215-fase5';
         return;
     }
 
@@ -43,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
         localStorage.removeItem('vetsys_usuario');
         localStorage.removeItem('vetsys_token');
-        window.location.href = 'login.html?v=20261210-fase2';
+        window.location.href = 'login.html?v=20261215-fase5';
         return;
     }
 
@@ -134,7 +176,7 @@ window.cerrarSesion = async function() {
     }
     localStorage.removeItem('vetsys_usuario');
     localStorage.removeItem('vetsys_token');
-    window.location.href = 'login.html?v=20261210-fase2';
+    window.location.href = 'login.html?v=20261215-fase5';
 };
 
 window.abrirCambioPassword = function() {
@@ -190,7 +232,7 @@ window.abrirCambioPassword = function() {
             alert('Contraseña actualizada. Inicia sesión de nuevo.');
             localStorage.removeItem('vetsys_usuario');
             localStorage.removeItem('vetsys_token');
-            window.location.href = 'login.html?v=20261210-fase2';
+            window.location.href = 'login.html?v=20261215-fase5';
         } catch (err) {
             error.textContent = err.message || 'No se pudo cambiar la contraseña.';
         }

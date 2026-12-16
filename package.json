@@ -37,6 +37,7 @@
       "libs/**/*",
       "build/icon.png",
       "!vetsys-backend/**",
+      "!licencias-dev/**",
       "!dist/**",
       "!node_modules/**",
       "!Documentacion*/**",

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activación de Licencia - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261215-fase5">
+    <link rel="stylesheet" href="login.css?v=20261215-fase5">
+    <link rel="stylesheet" href="activacion.css?v=20261215-fase5b">
+</head>
+<body class="login-page activation-page">
+
+    <main class="activation-card">
+        <header class="activation-header">
+            <div class="activation-logo" aria-hidden="true">🐾</div>
+            <div>
+                <h1>VetSys</h1>
+                <p>Activación de licencia</p>
+            </div>
+        </header>
+
+        <div class="activation-body">
+            <section class="activation-status-card" id="estadoLicenciaCard" data-estado="cargando" aria-live="polite">
+                <div class="activation-status-head">
+                    <span class="activation-badge" id="estadoBadge">Consultando…</span>
+                </div>
+                <h2 id="estadoTitulo">Verificando la licencia de este equipo</h2>
+                <p id="estadoMensaje">Un momento mientras se comprueba la licencia instalada.</p>
+                <dl class="activation-details" id="detalleLicencia" hidden>
+                    <div>
+                        <dt>Clínica</dt>
+                        <dd id="detalleClinica">—</dd>
+                    </div>
+                    <div>
+                        <dt>Expiración</dt>
+                        <dd id="detalleExpiracion">—</dd>
+                    </div>
+                    <div>
+                        <dt>Máximo de usuarios</dt>
+                        <dd id="detalleMaxUsuarios">—</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="activation-section" aria-labelledby="tituloHardware">
+                <h2 id="tituloHardware">Código de instalación</h2>
+                <p class="activation-help">
+                    Este es el Hardware ID único de este equipo. Envíalo al proveedor de
+                    VetSys para que genere tu llave de activación.
+                </p>
+                <div class="activation-hardware-box">
+                    <code id="hardwareId" aria-live="polite">Calculando…</code>
+                    <button type="button" class="btn btn-secondary activation-copy-btn" id="btnCopiarHardware">
+                        📋 Copiar
+                    </button>
+                </div>
+                <p class="activation-hint" id="ayudaHardware">
+                    Formato: XXXX-XXXX-XXXX-XXXX. No compartas este código con personas ajenas a tu clínica.
+                </p>
+            </section>
+
+            <section class="activation-section" aria-labelledby="tituloActivacion">
+                <h2 id="tituloActivacion">Llave de activación</h2>
+                <p class="activation-help">
+                    Selecciona el archivo <strong>vetsys.lic</strong> o pega su contenido
+                    JSON o la cadena Base64 que te entregó el proveedor.
+                </p>
+
+                <form id="formActivacion" class="activation-form" novalidate>
+                    <div class="activation-file-row">
+                        <label for="archivoLicencia" class="activation-file-label">
+                            📁 Seleccionar archivo .lic
+                        </label>
+                        <input type="file" id="archivoLicencia" accept=".lic,.json,.txt,application/json,text/plain">
+                        <span id="archivoNombre" class="activation-file-name">Ningún archivo seleccionado</span>
+                    </div>
+
+                    <label for="licenciaTexto" class="activation-textarea-label">
+                        O pega aquí la licencia
+                    </label>
+                    <textarea id="licenciaTexto" rows="6" spellcheck="false" autocomplete="off"
+                              placeholder='{"version": 1, "payload": { … }, "signature": "…"}  o  cadena Base64'></textarea>
+
+                    <div id="activacionError" class="error-msg activation-error" role="alert"></div>
+                    <div id="activacionExito" class="activation-success" role="status"></div>
+
+                    <div class="activation-actions">
+                        <button type="submit" class="btn btn-primary activation-submit-btn" id="btnActivar">
+                            🔓 Activar licencia
+                        </button>
+                        <a href="login.html?v=20261215-fase5" class="btn btn-secondary activation-login-link">
+                            Ir al inicio de sesión
+                        </a>
+                    </div>
+                </form>
+            </section>
+
+            <footer class="activation-footer">
+                <p>VetSys · Licenciamiento offline Ed25519 · La licencia queda vinculada a este equipo.</p>
+            </footer>
+        </div>
+    </main>
+
+    <script src="api.js?v=20261215-fase5"></script>
+    <script src="activacion.js?v=20261215-fase5"></script>
+</body>
+</html>

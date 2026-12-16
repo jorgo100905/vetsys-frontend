@@ -19,6 +19,7 @@ import hmac
 import io
 import json
 import jwt
+import logging
 import os
 import re
 import secrets
@@ -35,7 +36,16 @@ from database import (
     ConsultaDB, VacunaDB, DesparasitanteDB, CitaDB, VentaDB, ConfigDB,
     HospitalizacionDB, MonitoreoDB, UsuarioDB, TokenRevocadoDB, AuditoriaDB
 )
-from paths import BACKUP_DIR, DATA_DIR, DB_PATH, SECRET_PATH
+from paths import BACKUP_DIR, DATA_DIR, DB_PATH, LICENSE_PATH, SECRET_PATH
+from licencia import (
+    MAX_LICENSE_BYTES,
+    LicenciaError,
+    activar_licencia,
+    estado_licencia,
+    limite_usuarios_activo,
+)
+
+logger = logging.getLogger("vetsys.licencia")
 
 
 def _cargar_secret_key() -> str:
@@ -351,7 +361,19 @@ RUTAS_PUBLICAS = {
     "/api/health",
     "/api/setup/estado",
     "/api/setup/inicializar",
+    "/api/licencia/estado",
+    "/api/licencia/activar",
 }
+
+# La licencia no debe impedir activarse, iniciar sesión ni consultar salud.
+METODOS_ESCRITURA = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _licencia_exenta(ruta: str) -> bool:
+    return (
+        ruta in {"/api/login", "/api/health", "/api/licencia/estado"}
+        or ruta.startswith("/api/licencia/")
+    )
 
 # JWT firmados y con expiración. La clave se conserva en AppData.
 SECRET_KEY = _cargar_secret_key()
@@ -399,8 +421,33 @@ def decodificar_token(token: str) -> dict:
 
 @app.middleware("http")
 async def verificar_sesion(request: Request, call_next):
-    """Valida el JWT y comprueba que el usuario y su versión sigan vigentes."""
+    """Bloquea escrituras sin licencia (402) y valida el JWT enrutado."""
     ruta = request.url.path
+    if (
+        request.method.upper() in METODOS_ESCRITURA
+        and ruta.startswith("/api")
+        and not _licencia_exenta(ruta)
+    ):
+        try:
+            estado = estado_licencia()
+        except Exception:
+            logger.exception("No se pudo verificar la licencia antes de una escritura")
+            estado = {
+                "activa": False,
+                "estado": "error",
+                "mensaje": "No se pudo verificar la licencia de VetSys.",
+            }
+        if not estado.get("activa"):
+            return JSONResponse(
+                status_code=402,
+                content={
+                    "detail": estado.get("mensaje")
+                    or "Licencia inactiva o expirada. Active VetSys para continuar.",
+                    "estado": estado.get("estado") or "inactiva",
+                    "licencia": estado,
+                },
+            )
+
     if request.method == "OPTIONS" or not ruta.startswith("/api") or ruta in RUTAS_PUBLICAS:
         return await call_next(request)
 
@@ -462,6 +509,116 @@ app.add_middleware(
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.on_event("startup")
+def validar_licencia_al_iniciar():
+    """Registra el estado de la licencia al arrancar FastAPI."""
+    estado = estado_licencia()
+    if estado.get("activa"):
+        licencia = estado.get("licencia") or {}
+        logger.info(
+            "Licencia activa: clinica=%s, hardware=%s, expira=%s, max_usuarios=%s",
+            licencia.get("clinica"),
+            licencia.get("hardware_id"),
+            licencia.get("expiracion"),
+            licencia.get("max_usuarios"),
+        )
+    else:
+        logger.warning(
+            "Licencia no activa (%s): %s. Las escrituras responderán HTTP 402.",
+            estado.get("estado"),
+            estado.get("mensaje"),
+        )
+
+
+@app.get("/api/licencia/estado")
+def obtener_estado_licencia():
+    """Estado público de la licencia para la pantalla de activación."""
+    return estado_licencia()
+
+
+async def _contenido_licencia_desde_request(request: Request) -> str | bytes:
+    """Acepta un .lic multipart, JSON {licencia/base64}, texto o Base64."""
+    tipo = (request.headers.get("content-type") or "").lower()
+    if tipo.startswith("multipart/form-data") or tipo.startswith(
+        "application/x-www-form-urlencoded"
+    ):
+        try:
+            formulario = await request.form()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="No se pudo leer el archivo o formulario de licencia.",
+            ) from exc
+        archivo = formulario.get("archivo")
+        if archivo is None:
+            archivo = formulario.get("licencia")
+        if archivo is None:
+            archivo = formulario.get("file")
+        if archivo is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Adjunta un archivo vetsys.lic o pega la llave de activación.",
+            )
+        if hasattr(archivo, "read"):
+            contenido = await archivo.read(MAX_LICENSE_BYTES + 1)
+            if len(contenido) > MAX_LICENSE_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="La licencia supera el tamaño máximo permitido.",
+                )
+            return contenido
+        return str(archivo)
+
+    if tipo.startswith("application/json"):
+        try:
+            datos = await request.json()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="El cuerpo JSON de la activación no es válido.",
+            ) from exc
+        if not isinstance(datos, dict):
+            raise HTTPException(status_code=400, detail="La licencia debe ser texto.")
+        for campo in ("licencia", "base64", "archivo", "contenido"):
+            valor = datos.get(campo)
+            if isinstance(valor, str) and valor.strip():
+                return valor
+        raise HTTPException(
+            status_code=422,
+            detail="Envía la licencia en el campo 'licencia' o 'base64'.",
+        )
+
+    cuerpo = await request.body()
+    if len(cuerpo) > MAX_LICENSE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="La licencia supera el tamaño máximo permitido.",
+        )
+    if not cuerpo.strip():
+        raise HTTPException(status_code=400, detail="La licencia está vacía.")
+    return cuerpo
+
+
+@app.post("/api/licencia/activar")
+async def activar_licencia_api(request: Request):
+    """Valida una licencia firmada y la guarda en AppData/vetsys.lic."""
+    contenido = await _contenido_licencia_desde_request(request)
+    try:
+        estado = activar_licencia(contenido)
+    except LicenciaError as exc:
+        logger.warning("Activación de licencia rechazada (%s): %s", exc.estado, exc)
+        codigo = 500 if exc.estado == "error" else 400
+        raise HTTPException(status_code=codigo, detail=str(exc)) from exc
+    logger.info(
+        "Licencia activada para %s en hardware %s (expira %s)",
+        (estado.get("licencia") or {}).get("clinica"),
+        estado.get("hardware_id"),
+        (estado.get("licencia") or {}).get("expiracion"),
+    )
+    return {"ok": True, **estado}
+
 
 def _es_hash_sha256(hash_guardado: str) -> bool:
     return bool(re.fullmatch(r"[0-9a-fA-F]{64}", hash_guardado or ""))
@@ -2092,6 +2249,18 @@ def listar_usuarios(db: Session = Depends(get_db), _admin: UsuarioDB = Depends(r
 def crear_usuario(dto: UsuarioCreateDTO, db: Session = Depends(get_db), admin: UsuarioDB = Depends(requiere_admin)):
     if dto.rol not in ROLES_VALIDOS:
         raise HTTPException(status_code=400, detail="Rol inválido")
+    limite_usuarios = limite_usuarios_activo()
+    if limite_usuarios is None:
+        raise HTTPException(
+            status_code=402,
+            detail="Licencia inactiva o expirada. Active VetSys para continuar.",
+        )
+    usuarios_actuales = db.query(func.count(UsuarioDB.id)).scalar() or 0
+    if usuarios_actuales >= limite_usuarios:
+        raise HTTPException(
+            status_code=403,
+            detail=f"La licencia activa permite hasta {limite_usuarios} usuario(s).",
+        )
     nombre = dto.nombre.strip()
     username = dto.username.strip()
     if not nombre or not username or not dto.password:

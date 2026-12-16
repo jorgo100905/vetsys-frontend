@@ -5,8 +5,9 @@ En Windows los datos se guardan en %LOCALAPPDATA%\\VetSys\\Data para que la
 aplicación pueda actualizarse sin tocar Program Files y sin perder información.
 
 Se puede cambiar la ubicación con VETSYS_DATA_DIR (útil para pruebas o para
-instalaciones administradas). VETSYS_DB_PATH, VETSYS_SECRET_FILE y
-VETSYS_BACKUP_DIR permiten ajustar cada archivo por separado.
+instalaciones administradas). VETSYS_DB_PATH, VETSYS_SECRET_FILE,
+VETSYS_BACKUP_DIR y VETSYS_LICENSE_FILE permiten ajustar cada archivo por
+separado.
 """
 
 from __future__ import annotations
@@ -40,6 +41,9 @@ SECRET_PATH = _resolver(
     os.getenv("VETSYS_SECRET_FILE") or (DATA_DIR / ".vetsys_secret")
 )
 BACKUP_DIR = _resolver(os.getenv("VETSYS_BACKUP_DIR") or (DATA_DIR / "respaldos"))
+LICENSE_PATH = _resolver(
+    os.getenv("VETSYS_LICENSE_FILE") or (DATA_DIR / "vetsys.lic")
+)
 
 # La carpeta de datos debe existir antes de crear la base o el secreto.
 DATA_DIR.mkdir(parents=True, exist_ok=True)

@@ -22,6 +22,11 @@ vetsys-backend/vetsys.db-wal
 vetsys-backend/vetsys.db-shm
 vetsys-backend/respaldos/
 
+# Licenciamiento: la llave privada y las licencias emitidas nunca se versionan
+licencias-dev/llaves/private_key.pem
+licencias-dev/*.lic
+*.lic
+
 # Sistema operativo
 .DS_Store
 Thumbs.db

@@ -8,9 +8,10 @@ Aplicación de escritorio y web para administrar una clínica veterinaria: exped
 - **Base de datos:** SQLite + SQLAlchemy (WAL e índices).
 - **Gráficas:** Chart.js local en `libs/`, sin depender de internet.
 - **Seguridad:** Argon2id, JWT con expiración, RBAC, auditoría y límite de intentos.
+- **Licenciamiento:** offline con Ed25519, vinculado al Hardware ID del equipo y activable en `activacion.html`.
 - **Datos:** SQLite en `%LOCALAPPDATA%\VetSys\Data` en Windows.
 
-> Versión de código: `20261214-fase4` — Fase 4 (14 de diciembre de 2026).
+> Versión de código: `20261215-fase5` — Fase 5 (15 de diciembre de 2026).
 
 ---
 
@@ -28,6 +29,7 @@ Aplicación de escritorio y web para administrar una clínica veterinaria: exped
 - Python 3.10 o superior (probado con 3.13.7).
 - Node.js 22.12 o superior y npm (probado con Node 26.15.0 y npm 11.21.3).
 - PyInstaller 6.x (`vetsys-backend/requirements-desktop.txt`).
+- `cryptography` 42–46 (incluido en `requirements.txt` y necesario para el generador de licencias).
 - Un navegador moderno para el modo web de desarrollo.
 - Opcional: extensión **Live Server** de VS Code, o Python para servir el frontend.
 
@@ -43,8 +45,14 @@ Aplicación de escritorio y web para administrar una clínica veterinaria: exped
    menú Inicio.
 3. Al abrir VetSys, Electron reserva un puerto libre, inicia
    `resources\vetsys-server.exe`, espera a que `GET /api/health` responda `200`
-   y abre `login.html` en una ventana maximizada.
-4. Al cerrar la ventana, Electron detiene el servidor y limpia el archivo de
+   y abre `login.html` en una ventana maximizada. Si aún no hay una licencia
+   activa, la interfaz redirige a `activacion.html`.
+4. En `activacion.html` copia el **Hardware ID** del equipo, solicita al
+   proveedor su archivo `vetsys.lic` y cárgalo o pégalo (JSON o Base64). Al
+   activarse, VetSys habilita las operaciones de escritura y vuelve al login.
+   Sin licencia activa o con la licencia expirada, las escrituras responden
+   HTTP 402; la consulta de estado, el login y la salud siguen disponibles.
+5. Al cerrar la ventana, Electron detiene el servidor y limpia el archivo de
    estado. El puerto se elige de nuevo en cada arranque.
 
 Todos los datos de la aplicación se guardan en:
@@ -53,6 +61,7 @@ Todos los datos de la aplicación se guardan en:
 %LOCALAPPDATA%\VetSys\Data\
 ├── vetsys.db                 # base SQLite
 ├── .vetsys_secret            # secreto JWT local
+├── vetsys.lic                # licencia Ed25519 activada en este equipo
 ├── respaldos\                # respaldos manuales y automáticos
 ├── vetsys-server.log         # registro del backend
 ├── vetsys-electron.log       # registro de arranque y cierre
@@ -137,6 +146,7 @@ Variables opcionales del backend:
 | `VETSYS_CORS_ORIGIN_REGEX` | Expresión regular adicional para otros orígenes. La app siempre acepta `file://`, `null` y `http://127.0.0.1`/`http://localhost` en cualquier puerto. |
 | `VETSYS_DATABASE_URL` | Cadena de conexión; permite cambiar a PostgreSQL. |
 | `VETSYS_BACKUP_DIR` | Carpeta de respaldos (por defecto `%LOCALAPPDATA%\VetSys\Data\respaldos`). |
+| `VETSYS_LICENSE_FILE` | Ruta alternativa de la licencia (por defecto `%LOCALAPPDATA%\VetSys\Data\vetsys.lic`). |
 
 La primera vez **no se crea ningún usuario automático**. Al abrir el frontend, el sistema
 detecta que la tabla `usuarios` está vacía y muestra el asistente de configuración inicial
@@ -180,7 +190,7 @@ Si necesitas apuntar a otra dirección de API, define `window.VETSYS_API_URL` an
    python respaldar_db.py
    ```
 
-2. Sustituye el código por la versión Fase 4 e inicia el backend.
+2. Sustituye el código por la versión Fase 5 e inicia el backend.
 3. Al arrancar, la migración automática:
    - agrega `mascotas.activo` con valor inicial `1`;
    - convierte `productos.precio`, `productos.precioCompra` y
@@ -194,11 +204,13 @@ crearon respaldos previos en la carpeta
 `%LOCALAPPDATA%\VetSys\Data\respaldos` antes de cada fase. Si vienes de una fase
 anterior, puedes descargar un respaldo desde **Configuración > Respaldos y
 Restauración** antes de actualizar; no hay cambios destructivos de esquema en
-Fase 4.
+Fase 5.
 
 Para la aplicación de escritorio, instala la nueva versión sobre la anterior.
 No es necesario desinstalar ni borrar `%LOCALAPPDATA%\VetSys\Data`: la base, el
-secreto, los respaldos y la configuración se conservan.
+secreto, los respaldos y la configuración se conservan. La Fase 5 agrega
+`vetsys.lic`; si aún no existe, la app pedirá activarla con el Hardware ID del
+equipo antes de permitir escrituras.
 
 ---
 
@@ -224,7 +236,72 @@ Para reiniciar la base desde cero en desarrollo:
 
 ---
 
-## 4. Novedades de la Fase 4
+## 4. Novedades de la Fase 5
+
+- **Licenciamiento offline Ed25519:** al iniciar, el backend valida
+  `%LOCALAPPDATA%\VetSys\Data\vetsys.lic` (o `VETSYS_LICENSE_FILE`) y registra
+  el resultado en el log. `GET /api/licencia/estado` devuelve el estado, el
+  Hardware ID del equipo y los datos públicos de la licencia.
+- **Hardware ID:** código legible `XXXX-XXXX-XXXX-XXXX` derivado con SHA-256
+  del UUID de placa base (`Win32_ComputerSystemProduct`) y del serial del disco
+  de sistema (`Win32_LogicalDisk` → partición → `Win32_DiskDrive`, con respaldo
+  en `Win32_DiskDrive`). Si un campo viene vacío se usa un marcador estable
+  (`SIN_UUID`/`SIN_SERIAL`); solo falla si faltan ambos.
+- **Formato firmado:** JSON `{"version": 1, "payload": {...}, "signature": "..."}`.
+  La firma Ed25519 cubre el `payload` en JSON canónico (`sort_keys=True`,
+  separadores compactos, UTF-8). El `payload` incluye `licencia_id`,
+  `hardware_id`, `clinica`, `expiracion`, `max_usuarios` y `emitida`.
+- **Vigencia y límite de usuarios:** la fecha `YYYY-MM-DD` es válida durante
+  todo ese día y se considera expirada al día siguiente; también se admite
+  `PERPETUA`. `max_usuarios` se aplica al crear usuarios: `POST /api/usuarios`
+  responde 403 cuando se alcanza el límite.
+- **Activación:** `POST /api/licencia/activar` acepta un archivo `.lic`
+  multipart, JSON (`licencia`/`base64`) o texto/Base64; valida firma, formato,
+  hardware y vigencia antes de guardar de forma atómica. Una activación
+  rechazada no sobrescribe una licencia válida existente.
+- **Bloqueo HTTP 402:** sin licencia activa o expirada se bloquean las
+  escrituras `POST`/`PUT`/`PATCH`/`DELETE` de `/api/*` con HTTP 402, salvo
+  `/api/licencia/*`, `/api/login` y `/api/health`. Las lecturas siguen
+  disponibles; `/api/setup/inicializar` también queda bloqueado hasta activar.
+- **Interfaz de activación:** `activacion.html`, `activacion.css` y
+  `activacion.js` muestran estado, Hardware ID con botón de copiar, carga de
+  archivo `.lic` o pegado de JSON/Base64. `auth.js` intercepta respuestas 402 y
+  redirige a la activación; `login.js` y `setup.js` comprueban la licencia antes
+  de continuar. Todo funciona sin Internet y en español.
+- **Generador del desarrollador:** `licencias-dev/generar_licencia.py` queda
+  fuera del paquete cliente y `electron-builder` excluye `licencias-dev/**`.
+  El backend solo incrusta la llave pública; la llave privada
+  (`licencias-dev/llaves/private_key.pem`) y los archivos `*.lic` están en
+  `.gitignore` y nunca deben incluirse en ZIP, instalador o control de versiones.
+
+Crear o verificar el par de llaves (no sobrescribe uno existente):
+
+```powershell
+python licencias-dev\generar_licencia.py --init-keys
+```
+
+Emitir una licencia para un equipo:
+
+```powershell
+python licencias-dev\generar_licencia.py `
+  --hardware-id XXXX-XXXX-XXXX-XXXX `
+  --clinica "Nombre de la clínica" `
+  --expiracion 2027-12-31 `
+  --max-usuarios 10 `
+  --output vetsys.lic
+```
+
+- `--expiracion` acepta `YYYY-MM-DD` o `PERPETUA`.
+- `--max-usuarios` es un entero mayor o igual a 1.
+- `--force` sobrescribe la salida; `--key-dir` permite usar otro directorio de
+  llaves (pruebas o rotación).
+- Respalda `llaves/private_key.pem` en un lugar seguro. Si se pierde, no se
+  podrán emitir nuevas licencias para la llave pública actual; si se filtra,
+  hay que generar un par nuevo, actualizar `PUBLIC_KEY_PEM` en
+  `vetsys-backend/licencia.py`, recompilar el servidor y el instalador, y emitir
+  licencias nuevas. Consulta `licencias-dev/README.md`.
+
+### Fase 4 (resumen)
 
 - **Aplicación de escritorio:** Electron carga el frontend local en una ventana
   maximizada y arranca el backend como proceso hijo. La primera pantalla es
@@ -341,7 +418,10 @@ La autorización se valida en el backend y el frontend oculta los módulos no pe
 - **JWT firmados** enviados en `Authorization: Bearer ...`, con `exp` de 8 horas, `jti` y versión de token.
 - Los cierres de sesión se registran en `tokens_revocados`; el token no puede reutilizarse aunque no haya expirado.
 - Al cambiar la contraseña se incrementa `tokenVersion` y se invalidan todos los JWT anteriores del usuario.
-- Los endpoints `/api/*` exigen token válido, excepto login, health y los dos endpoints de setup.
+- Los endpoints `/api/*` exigen token válido, excepto login, health, licencia y los dos endpoints de setup. Las escrituras sin licencia activa se rechazan antes con HTTP 402, salvo `/api/licencia/*`, `/api/login` y `/api/health`.
+- La licencia se valida en cada solicitud de escritura y al arrancar; la firma Ed25519, el Hardware ID y la expiración se verifican localmente sin conexión.
+- El backend y el instalador solo contienen la llave pública Ed25519. La llave privada, el generador y las licencias emitidas quedan fuera del paquete cliente y no se versionan.
+- El límite `max_usuarios` de la licencia se comprueba al crear usuarios; la UI y el backend conservan RBAC y la sesión sigue siendo obligatoria para leer o escribir.
 - `GET /api/setup/estado` y `POST /api/setup/inicializar` solo permiten crear al primer `ADMIN` cuando la tabla `usuarios` está vacía; después responderán `409`.
 - Autorización por rol en el backend; el frontend solo oculta la interfaz, no sustituye la validación del servidor.
 - Configuración, reportes, gestión de usuarios, respaldos y restauración requieren rol `ADMIN`.
@@ -378,6 +458,8 @@ La autorización se valida en el backend y el frontend oculta los módulos no pe
 - La exportación financiera se entrega en CSV compatible con Excel; no se genera un `.xlsx` nativo.
 - El respaldo automático debe activarse una vez con `programar_respaldo.ps1`; el sistema no crea tareas programadas sin autorización.
 - El instalador de Windows no está firmado digitalmente; puede aparecer SmartScreen. Para distribución comercial conviene comprar un certificado de firma de código.
+- El licenciamiento es offline y está vinculado al UUID de placa base y al serial del disco de sistema. Cambiar la placa o el disco puede modificar el Hardware ID y requerir una licencia nueva.
+- No hay servidor de licencias ni revocación remota: una licencia emitida sigue siendo válida hasta su fecha de expiración salvo que se cambie la llave pública en una nueva versión. Si se pierde la llave privada no se pueden emitir licencias nuevas para la llave pública actual.
 - No hay actualización automática ni canal de versiones; las nuevas versiones se instalan manualmente sobre la anterior.
 - VetSys permite una sola instancia por usuario. Si se fuerza el cierre del proceso, el servidor puede quedar vivo hasta que se cierre la sesión o se vuelva a abrir la app; el siguiente arranque limpia el estado y el instalador no toca los datos.
 - El servidor one-file se extrae a una carpeta temporal en cada arranque; el primer inicio puede tardar unos segundos más que los siguientes.
@@ -427,18 +509,27 @@ Programacion web/
 ├── api.js                   # Cliente HTTP centralizado (usa la URL del preload en Electron)
 ├── login.html / login.js    # Inicio de sesión
 ├── setup.html / setup.js    # Asistente de primera ejecución
+├── activacion.html          # Pantalla de activación de licencia
+├── activacion.css           # Estilos de la activación
+├── activacion.js            # Estado, Hardware ID, carga y pegado de licencia
+├── auth.js                  # Guardia de sesión, interceptor HTTP 402 y roles
 ├── electron-main.js         # Ciclo de vida de Electron y del servidor local
 ├── preload.js               # Expone solo la URL de la API al renderer
 ├── package.json             # Dependencias y configuración de electron-builder/NSIS
 ├── build/                   # Iconos .ico/.png del instalador y de la ventana
 ├── dist/                    # Instalador generado (no se versiona)
 ├── libs/                    # Chart.js local y su licencia
+├── licencias-dev/           # Uso exclusivo del desarrollador (fuera del instalador)
+│   ├── generar_licencia.py  # CLI para crear llaves y firmar vetsys.lic
+│   ├── README.md            # Procedimiento de emisión y rotación
+│   └── llaves/              # public_key.pem; private_key.pem ignorada por Git
 └── vetsys-backend/
-    ├── main.py              # API FastAPI, JWT, RBAC, setup y auditoría
+    ├── main.py              # API FastAPI, JWT, RBAC, setup, licencia y auditoría
+    ├── licencia.py          # Validación Ed25519, Hardware ID y activación
     ├── database.py          # Modelos, índices, WAL y migración ligera
-    ├── paths.py             # Rutas persistentes en AppData
+    ├── paths.py             # Rutas persistentes en AppData (incluye vetsys.lic)
     ├── run_server.py        # Arranque de Uvicorn para el ejecutable
-    ├── vetsys-server.spec   # Especificación de PyInstaller
+    ├── vetsys-server.spec   # Especificación de PyInstaller (incluye cryptography)
     ├── requirements.txt
     ├── requirements-desktop.txt
     ├── respaldar_db.py      # Respaldo verificable de SQLite
@@ -457,7 +548,8 @@ Programacion web/
 - El instalador final es `dist\VetSys-Setup-1.0.0.exe`. No incluyas `node_modules`, `dist\win-unpacked` ni la carpeta `vetsys-backend\build` en el código fuente entregado.
 - En modo web, verifica que el puerto `8000` esté libre y que el backend esté encendido. La app de escritorio elige un puerto libre automáticamente.
 - El respaldo automático no se activa solo: ejecuta `programar_respaldo.ps1` una vez en la computadora de la clínica.
-- La verificación detallada de esta fase está en `VERIFICACION_FASE4_2026-12-14.txt`.
+- La verificación detallada de esta fase está en `VERIFICACION_FASE5_2026-12-15.txt` (y la de Fase 4 en `VERIFICACION_FASE4_2026-12-14.txt`).
 - El SHA-256 del instalador y del servidor se publican en la entrega y en `HASHES_ENTREGA.txt`.
 - `python-multipart` debe estar instalado para que funcione la restauración de archivos.
+- Para el licenciamiento, `cryptography` debe estar instalada (ya incluida en `requirements.txt` y `requirements-desktop.txt`). Nunca incluyas `licencias-dev/llaves/private_key.pem` ni archivos `*.lic` en un ZIP o instalador de cliente.
 - Antes de publicar, cambia cualquier contraseña de demostración o heredada que siga activa en la base local. La credencial temporal de administrador debe rotarse o eliminarse después de configurar la clínica.

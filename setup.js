@@ -12,11 +12,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         errorDiv.style.display = 'block';
     };
 
+    // Sin licencia activa no se permite siquiera crear la clínica inicial.
+    try {
+        const licencia = await API.get('licencia/estado');
+        if (licencia && !licencia.activa) {
+            window.location.href = 'activacion.html?v=20261215-fase5';
+            return;
+        }
+    } catch (error) {
+        mostrarError(error.message || 'No se pudo comprobar el estado de la licencia.');
+        return;
+    }
+
     // Si ya hay usuarios, este asistente no debe volver a ejecutarse.
     try {
         const estado = await API.get('setup/estado');
         if (!estado.requiere_setup) {
-            window.location.href = 'login.html?v=20261210-fase2';
+            window.location.href = 'login.html?v=20261215-fase5';
             return;
         }
     } catch (error) {
@@ -53,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             await API.post('setup/inicializar', datos);
             alert('Configuración completada. Ahora inicia sesión con tu usuario administrador.');
-            window.location.href = 'login.html?v=20261210-fase2';
+            window.location.href = 'login.html?v=20261215-fase5';
         } catch (error) {
             mostrarError(error.message || 'No se pudo completar la configuración inicial.');
             boton.disabled = false;
