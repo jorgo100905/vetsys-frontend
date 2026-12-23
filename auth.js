@@ -12,9 +12,9 @@ const PERMISOS_PAGINAS = {
         'historial.html',
         'hospitalizacion.html'
     ],
-    RECEPCION: ['index.html', 'citas.html', 'expedientes.html'],
+    RECEPCION: ['index.html', 'citas.html', 'expedientes.html', 'caja.html'],
     INVENTARIO: ['index.html', 'inventario.html'],
-    CAJERO: ['index.html', 'pos.html']
+    CAJERO: ['index.html', 'pos.html', 'caja.html']
 };
 
 const NOMBRES_ROL = {
@@ -26,7 +26,7 @@ const NOMBRES_ROL = {
 };
 
 const PAGINA_ACTIVACION = 'activacion.html';
-const VERSION_ASSETS = '?v=20261216-fase6';
+const VERSION_ASSETS = '?v=20261223-caja1';
 let redireccionActivacionEnCurso = false;
 
 function esPaginaDeActivacion() {
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!usuarioRaw || !token) {
         localStorage.removeItem('vetsys_usuario');
         localStorage.removeItem('vetsys_token');
-        window.location.href = 'login.html?v=20261216-fase6';
+        window.location.href = 'login.html?v=20261223-caja1';
         return;
     }
 
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch {
         localStorage.removeItem('vetsys_usuario');
         localStorage.removeItem('vetsys_token');
-        window.location.href = 'login.html?v=20261216-fase6';
+        window.location.href = 'login.html?v=20261223-caja1';
         return;
     }
 
@@ -103,7 +103,7 @@ function aplicarPermisosRol(rol) {
     const paginaActual = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
     if (!paginasPermitidas.includes(paginaActual)) {
         alert('No tienes permisos para acceder a este módulo.');
-        window.location.href = 'index.html?v=20261216-fase6';
+        window.location.href = 'index.html?v=20261223-caja1';
         return false;
     }
 
@@ -176,7 +176,7 @@ window.cerrarSesion = async function() {
     }
     localStorage.removeItem('vetsys_usuario');
     localStorage.removeItem('vetsys_token');
-    window.location.href = 'login.html?v=20261216-fase6';
+    window.location.href = 'login.html?v=20261223-caja1';
 };
 
 window.abrirCambioPassword = function() {
@@ -232,7 +232,7 @@ window.abrirCambioPassword = function() {
             alert('Contraseña actualizada. Inicia sesión de nuevo.');
             localStorage.removeItem('vetsys_usuario');
             localStorage.removeItem('vetsys_token');
-            window.location.href = 'login.html?v=20261216-fase6';
+            window.location.href = 'login.html?v=20261223-caja1';
         } catch (err) {
             error.textContent = err.message || 'No se pudo cambiar la contraseña.';
         }

@@ -40,7 +40,7 @@ async function solicitar(endpoint, opciones = {}) {
         if (response.status === 401 && !window.location.pathname.endsWith('login.html')) {
             localStorage.removeItem('vetsys_usuario');
             localStorage.removeItem('vetsys_token');
-            window.location.href = 'login.html?v=20261216-fase6';
+            window.location.href = 'login.html?v=20261223-caja1';
             return null;
         }
         throw new Error(await mensajeDeError(response));

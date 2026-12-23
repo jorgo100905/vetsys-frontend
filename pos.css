@@ -1,12 +1,16 @@
 /* --- LAYOUT DEL PUNTO DE VENTA (POS) --- */
 .main-content {
-    margin-left: 240px;
+    margin-left: var(--sidebar-width);
     padding: 1.5rem;
-    width: calc(100% - 240px);
+    width: calc(100% - var(--sidebar-width));
 }
 
 .caja-status {
     font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
 }
 
 .badge-open {
@@ -16,11 +20,59 @@
     border-radius: 12px;
 }
 
+.badge-closed {
+    color: #9b2c2c;
+    background-color: #fed7d7;
+    padding: 0.3rem 0.6rem;
+    border-radius: 12px;
+}
+
+.pos-caja-link {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pos-caja-link:hover {
+    text-decoration: underline;
+}
+
+.pos-caja-cerrada {
+    background-color: #fff5f5;
+    border: 1px solid #feb2b2;
+    color: #9b2c2c;
+    border-radius: 8px;
+    padding: 0.85rem;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.pos-caja-cerrada strong {
+    display: block;
+    margin-bottom: 0.3rem;
+}
+
+.pos-caja-cerrada p {
+    font-size: 0.85rem;
+    margin-bottom: 0.75rem;
+}
+
+.pos-caja-cerrada .btn-block {
+    margin-top: 0;
+    padding: 0.65rem;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
 .pos-container {
     display: grid;
     grid-template-columns: 1fr 400px;
     gap: 1.5rem;
     align-items: start;
+}
+
+.pos-container [hidden] {
+    display: none !important;
 }
 
 /* SECCIÓN CATÁLOGO */
@@ -79,6 +131,70 @@
     transform: translateY(-2px);
     box-shadow: 0 4px 10px rgba(0,0,0,0.08);
     border-color: #3182ce;
+}
+
+.product-item-card {
+    padding: 1rem;
+    cursor: pointer;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.product-item-card:hover {
+    border-color: #3182ce;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.producto-agotado {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.producto-agotado:hover {
+    border-color: #e2e8f0;
+    box-shadow: none;
+}
+
+.producto-nombre {
+    margin-bottom: 0.15rem;
+    font-size: 1rem;
+    color: var(--text-color);
+}
+
+.producto-codigo {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.producto-precio {
+    font-weight: 700;
+    color: var(--primary-color);
+    font-size: 1.1rem;
+}
+
+.producto-stock-badge {
+    font-size: 0.75rem;
+    background-color: #e2e8f0;
+    color: #4a5568;
+}
+
+.producto-stock-badge.producto-agotado-badge {
+    background-color: #fed7d7;
+    color: #c53030;
+}
+
+.producto-vacio {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--text-muted);
+    padding: 20px;
 }
 
 .prod-title {
@@ -140,6 +256,41 @@
     color: #e53e3e;
     cursor: pointer;
     font-weight: bold;
+}
+
+.cart-cantidad-controles {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.cart-cantidad-btn {
+    padding: 2px 6px;
+    font-size: 0.8rem;
+}
+
+.cart-eliminar-btn {
+    background: none;
+    border: none;
+    color: #e53e3e;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.cambio-positivo {
+    color: #2f855a;
+}
+
+.cambio-negativo {
+    color: #c53030;
+}
+
+.ticket-item-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 4px;
+    font-size: 0.85rem;
 }
 
 .cart-summary {

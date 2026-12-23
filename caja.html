@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caja y Ventas - VetSys</title>
+    <link rel="stylesheet" href="style.css?v=20261223-caja1">
+    <link rel="stylesheet" href="caja.css?v=20261223-caja1">
+</head>
+<body>
+
+    <!-- BARRA LATERAL DE NAVEGACIÓN GLOBAL -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>🐾 VetSys</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="index.html?v=20261223-caja1">📊 Dashboard</a>
+            <a href="citas.html?v=20261223-caja1">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261223-caja1">📋 Expedientes</a>
+            <a href="consulta.html?v=20261223-caja1">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261223-caja1">📜 Historiales</a>
+            <a href="inventario.html?v=20261223-caja1">📦 Inventario</a>
+            <a href="pos.html?v=20261223-caja1">💳 Punto de Venta</a>
+            <a href="caja.html?v=20261223-caja1" class="active">💵 Caja y Ventas</a>
+            <a href="reportes.html?v=20261223-caja1">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261223-caja1">🏥 Hospitalización</a>
+            <a href="config.html?v=20261223-caja1">⚙️ Configuración</a>
+        </nav>
+    </aside>
+
+    <main class="main-content caja-main">
+        <header class="top-header caja-top-header">
+            <div>
+                <h2>💵 Caja y Ventas</h2>
+                <p class="caja-subtitulo">Turnos, movimientos de efectivo y cortes de caja</p>
+            </div>
+            <div class="caja-header-acciones">
+                <span id="cajaEstadoGlobal" class="badge caja-badge-cerrada">Caja cerrada</span>
+                <a href="pos.html?v=20261223-caja1" class="btn btn-secondary btn-sm" data-permiso="pos">Ir al Punto de Venta</a>
+            </div>
+        </header>
+
+        <div class="tab-navigation caja-tabs" role="tablist" aria-label="Secciones de Caja y Ventas">
+            <button type="button" class="tab-btn active" id="tabBtnTurno" role="tab" aria-selected="true" aria-controls="panelTurno" data-tab="turno">Turno Actual</button>
+            <button type="button" class="tab-btn" id="tabBtnHistorialVentas" role="tab" aria-selected="false" aria-controls="panelHistorialVentas" data-tab="historial-ventas" tabindex="-1">Historial de Ventas</button>
+            <button type="button" class="tab-btn" id="tabBtnCortes" role="tab" aria-selected="false" aria-controls="panelCortes" data-tab="cortes" tabindex="-1">Cortes Anteriores</button>
+        </div>
+
+        <!-- ================================================================
+             PESTAÑA 1: TURNO ACTUAL
+             ================================================================ -->
+        <section id="panelTurno" class="caja-panel" role="tabpanel" aria-labelledby="tabBtnTurno">
+            <div id="cajaCargando" class="caja-loading" role="status">Cargando estado de caja...</div>
+            <div id="cajaError" class="caja-alert caja-alert-error" role="alert" hidden></div>
+
+            <!-- ESTADO CERRADO: FORMULARIO DE APERTURA -->
+            <div id="cajaCerrada" class="caja-apertura-wrapper" hidden>
+                <div class="card caja-apertura-card">
+                    <div class="caja-apertura-encabezado">
+                        <span class="caja-icono-grande" aria-hidden="true">🔒</span>
+                        <div>
+                            <h3>No hay un turno de caja abierto</h3>
+                            <p>Registra el fondo inicial con el que comienza la caja para habilitar el cobro en el Punto de Venta.</p>
+                        </div>
+                    </div>
+                    <form id="formAbrirCaja" class="caja-form caja-form-apertura" novalidate>
+                        <div class="form-group">
+                            <label for="fondoInicial">Fondo inicial en efectivo ($) *</label>
+                            <input type="number" id="fondoInicial" name="fondo_inicial" min="0" step="0.01" value="0.00" required inputmode="decimal" autocomplete="off">
+                            <small class="caja-ayuda">Puede ser 0.00 si la caja inicia sin efectivo.</small>
+                        </div>
+                        <div id="errorAbrirCaja" class="caja-error" role="alert"></div>
+                        <div class="caja-form-acciones">
+                            <button type="submit" class="btn btn-success" id="btnAbrirCaja">Abrir turno de caja</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ESTADO ABIERTO: RESUMEN, MOVIMIENTOS Y CIERRE -->
+            <div id="cajaAbierta" hidden>
+                <section class="card caja-turno-banner" aria-label="Datos del turno abierto">
+                    <div class="caja-turno-datos">
+                        <span class="caja-etiqueta-turno">Turno abierto</span>
+                        <h3 id="cajaTurnoId">Turno #-</h3>
+                        <p class="caja-turno-meta">
+                            Abierto por <strong id="cajaUsuarioApertura">-</strong>
+                            <span aria-hidden="true"> · </span>
+                            <span id="cajaFechaApertura">-</span>
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-danger" id="btnAbrirCierre">Corte / Cerrar caja</button>
+                </section>
+
+                <section class="caja-resumen-grid" aria-label="Resumen del turno en tiempo real">
+                    <article class="caja-resumen-card caja-resumen-fondo">
+                        <span class="caja-resumen-titulo">Fondo inicial</span>
+                        <strong class="caja-resumen-valor" id="resumenFondoInicial">$0.00</strong>
+                        <span class="caja-resumen-detalle">Efectivo de apertura</span>
+                    </article>
+                    <article class="caja-resumen-card caja-resumen-esperado">
+                        <span class="caja-resumen-titulo">Efectivo esperado</span>
+                        <strong class="caja-resumen-valor" id="resumenEfectivoEsperado">$0.00</strong>
+                        <span class="caja-resumen-detalle">Fondo + efectivo + entradas − salidas</span>
+                    </article>
+                    <article class="caja-resumen-card">
+                        <span class="caja-resumen-titulo">Ventas en efectivo</span>
+                        <strong class="caja-resumen-valor" id="resumenVentasEfectivo">$0.00</strong>
+                        <span class="caja-resumen-detalle">Cobros del turno</span>
+                    </article>
+                    <article class="caja-resumen-card">
+                        <span class="caja-resumen-titulo">Tarjeta</span>
+                        <strong class="caja-resumen-valor" id="resumenVentasTarjeta">$0.00</strong>
+                        <span class="caja-resumen-detalle">Ventas con tarjeta</span>
+                    </article>
+                    <article class="caja-resumen-card">
+                        <span class="caja-resumen-titulo">Otros medios</span>
+                        <strong class="caja-resumen-valor" id="resumenVentasOtros">$0.00</strong>
+                        <span class="caja-resumen-detalle">Transferencias u otros</span>
+                    </article>
+                    <article class="caja-resumen-card caja-resumen-entrada">
+                        <span class="caja-resumen-titulo">Entradas</span>
+                        <strong class="caja-resumen-valor" id="resumenEntradas">$0.00</strong>
+                        <span class="caja-resumen-detalle">Ingresos de efectivo</span>
+                    </article>
+                    <article class="caja-resumen-card caja-resumen-salida">
+                        <span class="caja-resumen-titulo">Salidas</span>
+                        <strong class="caja-resumen-valor" id="resumenSalidas">$0.00</strong>
+                        <span class="caja-resumen-detalle">Retiros de efectivo</span>
+                    </article>
+                </section>
+
+                <div class="caja-operaciones-grid">
+                    <section class="card caja-movimiento-card">
+                        <h3>Movimiento de efectivo</h3>
+                        <p class="caja-descripcion">Registra entradas o salidas de efectivo que no correspondan a una venta.</p>
+                        <form id="formMovimientoCaja" class="caja-form caja-form-movimiento" novalidate>
+                            <div class="form-group">
+                                <label for="movimientoTipo">Tipo *</label>
+                                <select id="movimientoTipo" name="tipo" required>
+                                    <option value="ENTRADA">Entrada</option>
+                                    <option value="SALIDA">Salida</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="movimientoMonto">Monto ($) *</label>
+                                <input type="number" id="movimientoMonto" name="monto" min="0.01" step="0.01" required inputmode="decimal" autocomplete="off">
+                            </div>
+                            <div class="form-group caja-form-ancho">
+                                <label for="movimientoConcepto">Concepto *</label>
+                                <input type="text" id="movimientoConcepto" name="concepto" maxlength="500" required placeholder="Ej. Retiro para cambio, ingreso de efectivo..." autocomplete="off">
+                            </div>
+                            <div id="errorMovimiento" class="caja-error caja-form-ancho" role="alert"></div>
+                            <div class="caja-form-acciones caja-form-ancho">
+                                <button type="submit" class="btn btn-primary" id="btnRegistrarMovimiento">Registrar movimiento</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section class="card caja-lista-movimientos-card">
+                        <h3>Movimientos del turno</h3>
+                        <div class="table-container caja-tabla-contenedor">
+                            <table class="caja-tabla">
+                                <thead>
+                                    <tr>
+                                        <th>Hora</th>
+                                        <th>Tipo</th>
+                                        <th>Concepto</th>
+                                        <th>Usuario</th>
+                                        <th class="caja-columna-numero">Monto</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaMovimientos"></tbody>
+                            </table>
+                        </div>
+                        <p id="movimientosVacio" class="caja-vacio" hidden>Sin movimientos registrados en este turno.</p>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             PESTAÑA 2: HISTORIAL DE VENTAS (CONTENEDOR PARA EL SIGUIENTE PASO)
+             ================================================================ -->
+        <section id="panelHistorialVentas" class="caja-panel" role="tabpanel" aria-labelledby="tabBtnHistorialVentas" hidden>
+            <div class="card">
+                <h3>Historial de Ventas</h3>
+                <p class="caja-descripcion">Esta sección está preparada para mostrar el detalle de ventas del turno en el siguiente paso del módulo.</p>
+                <div id="contenedorHistorialVentas" class="caja-placeholder"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             PESTAÑA 3: CORTES ANTERIORES
+             ================================================================ -->
+        <section id="panelCortes" class="caja-panel" role="tabpanel" aria-labelledby="tabBtnCortes" hidden>
+            <div class="card">
+                <h3>Cortes anteriores</h3>
+                <form id="formFiltroCortes" class="caja-filtros" novalidate>
+                    <div class="form-group">
+                        <label for="corteFechaInicio">Fecha inicial</label>
+                        <input type="date" id="corteFechaInicio" name="fecha_inicio">
+                    </div>
+                    <div class="form-group">
+                        <label for="corteFechaFin">Fecha final</label>
+                        <input type="date" id="corteFechaFin" name="fecha_fin">
+                    </div>
+                    <div class="caja-filtros-acciones">
+                        <button type="submit" class="btn btn-primary" id="btnFiltrarCortes">Filtrar</button>
+                        <button type="button" class="btn btn-secondary" id="btnLimpiarCortes">Limpiar</button>
+                    </div>
+                </form>
+                <div id="errorCortes" class="caja-error" role="alert"></div>
+                <div class="table-container caja-tabla-contenedor">
+                    <table class="caja-tabla">
+                        <thead>
+                            <tr>
+                                <th>Turno</th>
+                                <th>Apertura</th>
+                                <th>Cierre</th>
+                                <th>Abrió</th>
+                                <th>Cerró</th>
+                                <th class="caja-columna-numero">Fondo</th>
+                                <th class="caja-columna-numero">Esperado</th>
+                                <th class="caja-columna-numero">Contado</th>
+                                <th class="caja-columna-numero">Diferencia</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCortes"></tbody>
+                    </table>
+                </div>
+                <p id="cortesVacio" class="caja-vacio" hidden>No hay cortes anteriores para el rango seleccionado.</p>
+                <div class="caja-paginacion" id="paginacionCortes" hidden>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCortesAnterior">← Anterior</button>
+                    <span id="paginaCortesInfo">Página 1</span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCortesSiguiente">Siguiente →</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE CORTE / CIERRE DE CAJA -->
+    <div class="modal" id="modalCierreCaja" aria-hidden="true">
+        <div class="modal-content caja-modal-cierre" role="dialog" aria-modal="true" aria-labelledby="tituloCierreCaja">
+            <div class="modal-header">
+                <h3 id="tituloCierreCaja">Corte / Cierre de Caja</h3>
+                <button type="button" class="close-modal caja-boton-cerrar-modal" id="btnCerrarModalCierre" aria-label="Cerrar modal de cierre">×</button>
+            </div>
+            <div class="caja-modal-cuerpo">
+                <p class="caja-modal-aviso">Revisa los totales calculados por el servidor. Al confirmar, el turno quedará cerrado y no se podrán registrar más ventas en él.</p>
+                <div class="caja-resumen-cierre" aria-label="Resumen para el corte">
+                    <div class="caja-fila-resumen"><span>Fondo inicial</span><strong id="cierreFondoInicial">$0.00</strong></div>
+                    <div class="caja-fila-resumen"><span>Ventas en efectivo</span><strong id="cierreVentasEfectivo">$0.00</strong></div>
+                    <div class="caja-fila-resumen"><span>Ventas con tarjeta</span><strong id="cierreVentasTarjeta">$0.00</strong></div>
+                    <div class="caja-fila-resumen"><span>Ventas otros medios</span><strong id="cierreVentasOtros">$0.00</strong></div>
+                    <div class="caja-fila-resumen"><span>Entradas de efectivo</span><strong id="cierreEntradas">$0.00</strong></div>
+                    <div class="caja-fila-resumen"><span>Salidas de efectivo</span><strong id="cierreSalidas">$0.00</strong></div>
+                    <div class="caja-fila-resumen caja-fila-total"><span>Efectivo esperado</span><strong id="cierreEfectivoEsperado">$0.00</strong></div>
+                </div>
+                <form id="formCerrarCaja" class="caja-form" novalidate>
+                    <div class="form-group">
+                        <label for="efectivoContado">Efectivo contado en caja ($) *</label>
+                        <input type="number" id="efectivoContado" name="efectivo_contado" min="0" step="0.01" required inputmode="decimal" autocomplete="off">
+                    </div>
+                    <div class="caja-diferencia-previsualizacion">
+                        Diferencia estimada: <strong id="diferenciaEstimada">$0.00</strong>
+                    </div>
+                    <div class="form-group">
+                        <label for="observacionesCierre">Observaciones del cierre</label>
+                        <textarea id="observacionesCierre" name="observaciones_cierre" rows="3" maxlength="2000" placeholder="Opcional: incidencias, faltantes o notas del corte"></textarea>
+                    </div>
+                    <div id="errorCerrarCaja" class="caja-error" role="alert"></div>
+                    <div class="caja-modal-acciones">
+                        <button type="button" class="btn btn-secondary" id="btnCancelarCierre">Cancelar</button>
+                        <button type="submit" class="btn btn-danger" id="btnConfirmarCierre">Confirmar corte y cerrar caja</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE TICKET DE CORTE IMPRIMIBLE -->
+    <div class="modal" id="modalCorteTicket" aria-hidden="true">
+        <div class="modal-content ticket-modal caja-ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketCorteTitulo">
+            <div class="ticket-header">
+                <h3 id="ticketCorteTitulo">Corte de Caja</h3>
+                <p id="ticketCorteClinica">Clínica Veterinaria VetSys</p>
+                <p id="ticketCorteDireccion"></p>
+                <p id="ticketCorteTelefono"></p>
+            </div>
+            <hr>
+            <div class="ticket-body" id="ticketCorteContenido"></div>
+            <div class="ticket-actions">
+                <button type="button" class="btn btn-primary" id="btnImprimirCorte">🖨️ Imprimir corte</button>
+                <button type="button" class="btn btn-secondary" id="btnCerrarTicketCorte">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js?v=20261223-caja1"></script>
+    <script src="caja.js?v=20261223-caja1"></script>
+    <script src="auth.js?v=20261223-caja1"></script>
+</body>
+</html>

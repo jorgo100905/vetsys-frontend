@@ -6,20 +6,79 @@ let catalogoServidor = [];
 let carrito = [];
 let categoriaActual = 'TODOS';
 let ivaPorcentaje = 16;
+let cajaAbiertaPOS = false;
+let cajaEstadoConocidoPOS = false;
+let cajaPeticionEnCursoPOS = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    await cargarConfiguracionPOS();
-    await cargarClientesSelect();
+    inicializarEventosPOS();
+    await Promise.all([
+        cargarConfiguracionPOS(),
+        cargarClientesSelect(),
+        cargarEstadoCajaPOS()
+    ]);
     await cargarCatalogoPOS();
 
-    // Conectar el buscador dinámico del HTML
-    const buscador = document.getElementById('posSearchInput');
-    if (buscador) {
-        buscador.addEventListener('input', (e) => {
-            filtrarCatalogo(e.target.value.toLowerCase());
-        });
-    }
+    window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            cargarEstadoCajaPOS({ silencioso: true });
+        }
+    }, 15000);
+    window.addEventListener('focus', () => {
+        cargarEstadoCajaPOS({ silencioso: true });
+    });
 });
+
+function inicializarEventosPOS() {
+    const buscador = document.getElementById('posSearchInput');
+    buscador?.addEventListener('input', (e) => {
+        filtrarCatalogo(e.target.value.toLowerCase());
+    });
+
+    document.querySelectorAll('.category-pills .pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+            filtrarCategoria(pill.dataset.categoria || 'TODOS', pill);
+        });
+    });
+
+    document.getElementById('cartTableBody')?.addEventListener('click', (event) => {
+        const boton = event.target.closest('button[data-accion-carrito]');
+        if (!boton) return;
+        const idProducto = Number(boton.dataset.id);
+        const accion = boton.dataset.accionCarrito;
+        if (!Number.isFinite(idProducto)) return;
+        if (accion === 'restar') modificarCantidad(idProducto, -1);
+        if (accion === 'sumar') modificarCantidad(idProducto, 1);
+        if (accion === 'eliminar') modificarCantidad(idProducto, -Number(boton.dataset.cantidad || 1));
+    });
+
+    document.getElementById('metodoPago')?.addEventListener('change', toggleEfectivoInput);
+    document.getElementById('inputPagaCon')?.addEventListener('input', calcularCambio);
+    document.getElementById('btnProcesarVenta')?.addEventListener('click', procesarVenta);
+    document.getElementById('btnImprimirTicket')?.addEventListener('click', () => window.print());
+    document.getElementById('btnCerrarTicket')?.addEventListener('click', cerrarTicket);
+
+    const modalTicket = document.getElementById('modalTicket');
+    modalTicket?.addEventListener('click', (event) => {
+        if (event.target === event.currentTarget) cerrarTicket();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && modalTicket?.classList.contains('active')) {
+            cerrarTicket();
+        }
+    });
+
+    toggleEfectivoInput();
+}
+
+function formatearMonedaPOS(valor) {
+    const numero = Number(valor);
+    return `$${(Number.isFinite(numero) ? numero : 0).toFixed(2)}`;
+}
+
+function mostrarToastPOS(mensaje, tipo = 'success') {
+    if (typeof showToast === 'function') showToast(mensaje, tipo);
+}
 
 // --------------------------------------------------------------------------
 // 0. CARGAR IMPUESTO CONFIGURADO EN EL SISTEMA
@@ -52,7 +111,50 @@ async function cargarConfiguracionPOS() {
 }
 
 // --------------------------------------------------------------------------
-// 1. CARGAR CLIENTES REALES DE LA BASE DE DATOS
+// 1. ESTADO REAL DE LA CAJA
+// --------------------------------------------------------------------------
+async function cargarEstadoCajaPOS({ silencioso = false } = {}) {
+    if (cajaPeticionEnCursoPOS) return;
+    cajaPeticionEnCursoPOS = true;
+
+    try {
+        const data = await API.get('caja/actual');
+        if (!data) return;
+        actualizarEstadoCajaPOS(Boolean(data.abierta), data);
+    } catch (error) {
+        console.error('Error al consultar el estado de caja:', error);
+        if (!cajaEstadoConocidoPOS) {
+            actualizarEstadoCajaPOS(false, null);
+        }
+        if (!silencioso) {
+            mostrarToastPOS('No se pudo verificar el estado de caja', 'warning');
+        }
+    } finally {
+        cajaPeticionEnCursoPOS = false;
+    }
+}
+
+function actualizarEstadoCajaPOS(abierta, datosCaja) {
+    cajaAbiertaPOS = Boolean(abierta);
+    cajaEstadoConocidoPOS = true;
+
+    const badge = document.getElementById('posCajaEstado');
+    if (badge) {
+        badge.textContent = cajaAbiertaPOS ? '🟢 Abierta' : '🔴 Cerrada';
+        badge.classList.toggle('badge-open', cajaAbiertaPOS);
+        badge.classList.toggle('badge-closed', !cajaAbiertaPOS);
+        badge.title = cajaAbiertaPOS && datosCaja?.id ? `Turno #${datosCaja.id}` : '';
+    }
+
+    const aviso = document.getElementById('posCajaCerradaAviso');
+    if (aviso) aviso.hidden = cajaAbiertaPOS;
+
+    const botonCobro = document.getElementById('btnProcesarVenta');
+    if (botonCobro) botonCobro.disabled = !cajaAbiertaPOS;
+}
+
+// --------------------------------------------------------------------------
+// 2. CARGAR CLIENTES REALES DE LA BASE DE DATOS
 // --------------------------------------------------------------------------
 async function cargarClientesSelect() {
     try {
@@ -74,36 +176,34 @@ async function cargarClientesSelect() {
 }
 
 // --------------------------------------------------------------------------
-// 2. CARGAR PRODUCTOS DEL INVENTARIO REAL
+// 3. CARGAR PRODUCTOS DEL INVENTARIO REAL
 // --------------------------------------------------------------------------
 async function cargarCatalogoPOS() {
     try {
         catalogoServidor = await API.get('productos');
-        filtrarCatalogo('');
+        filtrarCatalogo(document.getElementById('posSearchInput')?.value.toLowerCase() || '');
     } catch (error) {
         console.error('Error al cargar catálogo:', error);
-        if (typeof showToast === 'function') showToast('Error al cargar productos del servidor', 'error');
+        mostrarToastPOS('Error al cargar productos del servidor', 'error');
     }
 }
 
-window.filtrarCategoria = function(cat, boton) {
+function filtrarCategoria(cat, boton) {
     categoriaActual = cat;
 
-    // Cambiar la clase activa visualmente en los botones/pills
     const pills = document.querySelectorAll('.category-pills .pill');
     pills.forEach(p => p.classList.remove('active'));
 
-    // Resaltar el botón clickeado (se pasa "this" desde el HTML)
     if (boton) {
         boton.classList.add('active');
     } else {
-        const botonPorTexto = Array.from(pills).find(p => p.textContent.toUpperCase().includes(cat));
+        const botonPorTexto = Array.from(pills).find(p => (p.dataset.categoria || p.textContent).toUpperCase().includes(cat));
         if (botonPorTexto) botonPorTexto.classList.add('active');
     }
 
     const textoBuscador = document.getElementById('posSearchInput')?.value.toLowerCase() || '';
     filtrarCatalogo(textoBuscador);
-};
+}
 
 function filtrarCatalogo(texto) {
     const filtrados = catalogoServidor.filter(prod => {
@@ -116,37 +216,30 @@ function filtrarCatalogo(texto) {
 }
 
 function renderCatalogo(productos) {
-    const grid = document.getElementById('productsGrid'); // Corregido según tu HTML
+    const grid = document.getElementById('productsGrid');
     if (!grid) return;
     grid.innerHTML = '';
 
     if (productos.length === 0) {
-        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #718096; padding: 20px;">No se encontraron productos en esta categoría.</p>';
+        grid.innerHTML = '<p class="producto-vacio">No se encontraron productos en esta categoría.</p>';
         return;
     }
 
     productos.forEach(prod => {
-        const card = document.createElement('div');
-        card.className = 'card product-item-card';
-        card.style.cssText = 'padding: 1rem; cursor: pointer; text-align: center; border: 1px solid #e2e8f0; border-radius: 8px; transition: all 0.2s;';
-
         const estaAgotado = prod.stock <= 0;
-        if (estaAgotado) {
-            card.style.opacity = '0.5';
-            card.style.cursor = 'not-allowed';
-        }
-
+        const card = document.createElement('div');
+        card.className = `card product-item-card${estaAgotado ? ' producto-agotado' : ''}`;
         card.innerHTML = `
-            <h4 style="margin-bottom: 0.5rem; font-size: 1rem;">${escapeHtml(prod.nombre)}</h4>
-            <p style="font-size: 0.8rem; color: #718096; margin-bottom: 0.5rem;">Cód: ${escapeHtml(prod.codigo)}</p>
-            <p style="font-weight: bold; color: #2b6cb0; font-size: 1.1rem;">$${prod.precio.toFixed(2)}</p>
-            <span class="badge" style="background: ${estaAgotado ? '#fed7d7' : '#e2e8f0'}; color: ${estaAgotado ? '#c53030' : '#4a5568'}; font-size: 0.75rem;">
-                ${estaAgotado ? 'Agotado' : 'Stock: ' + prod.stock}
+            <h4 class="producto-nombre">${escapeHtml(prod.nombre)}</h4>
+            <p class="producto-codigo">Cód: ${escapeHtml(prod.codigo)}</p>
+            <p class="producto-precio">${formatearMonedaPOS(prod.precio)}</p>
+            <span class="badge producto-stock-badge${estaAgotado ? ' producto-agotado-badge' : ''}">
+                ${estaAgotado ? 'Agotado' : `Stock: ${escapeHtml(prod.stock)}`}
             </span>
         `;
 
         if (!estaAgotado) {
-            card.onclick = () => agregarAlCarrito(prod);
+            card.addEventListener('click', () => agregarAlCarrito(prod));
         }
 
         grid.appendChild(card);
@@ -154,14 +247,14 @@ function renderCatalogo(productos) {
 }
 
 // --------------------------------------------------------------------------
-// 3. CARRITO DE COMPRAS Y CÁLCULOS
+// 4. CARRITO DE COMPRAS Y CÁLCULOS
 // --------------------------------------------------------------------------
 function agregarAlCarrito(producto) {
     const itemExistente = carrito.find(item => item.id === producto.id);
 
     if (itemExistente) {
         if (itemExistente.cantidad >= producto.stock) {
-            if (typeof showToast === 'function') showToast('Stock máximo alcanzado', 'warning');
+            mostrarToastPOS('Stock máximo alcanzado', 'warning');
             return;
         }
         itemExistente.cantidad++;
@@ -171,7 +264,7 @@ function agregarAlCarrito(producto) {
     renderCarrito();
 }
 
-window.modificarCantidad = function(idProducto, cambio) {
+function modificarCantidad(idProducto, cambio) {
     const index = carrito.findIndex(item => item.id === idProducto);
     if (index === -1) return;
 
@@ -183,103 +276,112 @@ window.modificarCantidad = function(idProducto, cambio) {
         carrito.splice(index, 1);
     } else if (prodOriginal && carrito[index].cantidad > prodOriginal.stock) {
         carrito[index].cantidad--;
-        if (typeof showToast === 'function') showToast('Stock máximo alcanzado', 'warning');
+        mostrarToastPOS('Stock máximo alcanzado', 'warning');
     }
 
     renderCarrito();
-};
+}
 
 function renderCarrito() {
-    const tbody = document.getElementById('cartTableBody'); // Corregido según tu HTML
+    const tbody = document.getElementById('cartTableBody');
     if (!tbody) return;
-    tbody.innerHTML = '';
 
     let totalGlobal = 0;
 
-    carrito.forEach(item => {
-        const subtotalItem = item.precio * item.cantidad;
+    tbody.innerHTML = carrito.map(item => {
+        const subtotalItem = Number(item.precio) * Number(item.cantidad);
         totalGlobal += subtotalItem;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td><strong>${escapeHtml(item.nombre)}</strong></td>
-            <td>
-                <div style="display: flex; align-items: center; gap: 5px;">
-                    <button class="btn btn-secondary" style="padding: 2px 6px;" onclick="modificarCantidad(${item.id}, -1)">-</button>
-                    <span>${item.cantidad}</span>
-                    <button class="btn btn-secondary" style="padding: 2px 6px;" onclick="modificarCantidad(${item.id}, 1)">+</button>
-                </div>
-            </td>
-            <td>$${item.precio.toFixed(2)}</td>
-            <td><strong>$${subtotalItem.toFixed(2)}</strong></td>
-            <td><button style="background: none; border: none; color: #e53e3e; cursor: pointer;" onclick="modificarCantidad(${item.id}, -${item.cantidad})">🗑️</button></td>
+        const idSeguro = Number(item.id);
+        const cantidadSegura = Number(item.cantidad);
+        return `
+            <tr>
+                <td><strong>${escapeHtml(item.nombre)}</strong></td>
+                <td>
+                    <div class="cart-cantidad-controles">
+                        <button type="button" class="btn btn-secondary cart-cantidad-btn" data-accion-carrito="restar" data-id="${idSeguro}" aria-label="Disminuir cantidad">-</button>
+                        <span>${cantidadSegura}</span>
+                        <button type="button" class="btn btn-secondary cart-cantidad-btn" data-accion-carrito="sumar" data-id="${idSeguro}" aria-label="Aumentar cantidad">+</button>
+                    </div>
+                </td>
+                <td>${formatearMonedaPOS(item.precio)}</td>
+                <td><strong>${formatearMonedaPOS(subtotalItem)}</strong></td>
+                <td>
+                    <button type="button" class="cart-eliminar-btn" data-accion-carrito="eliminar" data-id="${idSeguro}" data-cantidad="${cantidadSegura}" aria-label="Eliminar ${escapeHtml(item.nombre)}">🗑️</button>
+                </td>
+            </tr>
         `;
-        tbody.appendChild(tr);
-    });
+    }).join('');
 
     // Desglose de IVA según la configuración del sistema
     const factorIva = 1 + (ivaPorcentaje / 100);
     const subtotal = factorIva > 0 ? totalGlobal / factorIva : totalGlobal;
     const iva = totalGlobal - subtotal;
 
-    document.getElementById('lblSubtotal').textContent = `$${subtotal.toFixed(2)}`;
-    document.getElementById('lblIva').textContent = `$${iva.toFixed(2)}`;
-    document.getElementById('lblTotal').textContent = `$${totalGlobal.toFixed(2)}`;
+    const lblSubtotal = document.getElementById('lblSubtotal');
+    const lblIva = document.getElementById('lblIva');
+    const lblTotal = document.getElementById('lblTotal');
+    if (lblSubtotal) lblSubtotal.textContent = formatearMonedaPOS(subtotal);
+    if (lblIva) lblIva.textContent = formatearMonedaPOS(iva);
+    if (lblTotal) lblTotal.textContent = formatearMonedaPOS(totalGlobal);
 
     calcularCambio();
 }
 
 // --------------------------------------------------------------------------
-// 4. MÉTODOS DE PAGO Y CAMBIO
+// 5. MÉTODOS DE PAGO Y CAMBIO
 // --------------------------------------------------------------------------
-window.toggleEfectivoInput = function() {
-    const metodo = document.getElementById('metodoPago').value;
+function toggleEfectivoInput() {
+    const metodo = document.getElementById('metodoPago')?.value;
     const groupPagaCon = document.getElementById('groupPagaCon');
     const groupCambio = document.getElementById('groupCambio');
+    const esEfectivo = metodo === 'Efectivo';
 
-    if (metodo === 'Efectivo') {
-        if (groupPagaCon) groupPagaCon.style.display = 'block';
-        if (groupCambio) groupCambio.style.display = 'flex';
-    } else {
-        if (groupPagaCon) groupPagaCon.style.display = 'none';
-        if (groupCambio) groupCambio.style.display = 'none';
-    }
-};
+    if (groupPagaCon) groupPagaCon.hidden = !esEfectivo;
+    if (groupCambio) groupCambio.hidden = !esEfectivo;
+}
 
-window.calcularCambio = function() {
-    const total = parseFloat(document.getElementById('lblTotal').textContent.replace('$', '')) || 0;
-    const pagaCon = parseFloat(document.getElementById('inputPagaCon').value) || 0;
+function calcularCambio() {
+    const total = parseFloat((document.getElementById('lblTotal')?.textContent || '0').replace('$', '')) || 0;
+    const pagaCon = parseFloat(document.getElementById('inputPagaCon')?.value) || 0;
     const cambio = pagaCon - total;
 
     const lblCambio = document.getElementById('lblCambio');
-    if (lblCambio) {
-        if (cambio >= 0) {
-            lblCambio.textContent = `$${cambio.toFixed(2)}`;
-            lblCambio.style.color = '#2f855a';
-        } else {
-            lblCambio.textContent = 'Monto insuficiente';
-            lblCambio.style.color = '#c53030';
-        }
+    if (!lblCambio) return;
+
+    if (cambio >= 0) {
+        lblCambio.textContent = formatearMonedaPOS(cambio);
+        lblCambio.classList.add('cambio-positivo');
+        lblCambio.classList.remove('cambio-negativo');
+    } else {
+        lblCambio.textContent = 'Monto insuficiente';
+        lblCambio.classList.add('cambio-negativo');
+        lblCambio.classList.remove('cambio-positivo');
     }
-};
+}
 
 // --------------------------------------------------------------------------
-// 5. PROCESAR COBRO Y GUARDAR EN LA BD
+// 6. PROCESAR COBRO Y GUARDAR EN LA BD
 // --------------------------------------------------------------------------
-window.procesarVenta = async function() {
-    if (carrito.length === 0) {
-        if (typeof showToast === 'function') showToast('El carrito está vacío', 'warning');
+async function procesarVenta() {
+    if (!cajaAbiertaPOS) {
+        mostrarToastPOS('La caja está cerrada. Abre un turno de caja antes de cobrar.', 'warning');
+        await cargarEstadoCajaPOS({ silencioso: true });
         return;
     }
 
-    const totalStr = document.getElementById('lblTotal').textContent.replace('$', '');
+    if (carrito.length === 0) {
+        mostrarToastPOS('El carrito está vacío', 'warning');
+        return;
+    }
+
+    const totalStr = (document.getElementById('lblTotal')?.textContent || '0').replace('$', '');
     const total = parseFloat(totalStr);
-    const metodo = document.getElementById('metodoPago').value;
-    const cliente = document.getElementById('clienteSelect').value;
-    const pagaCon = parseFloat(document.getElementById('inputPagaCon').value) || 0;
+    const metodo = document.getElementById('metodoPago')?.value || 'Efectivo';
+    const cliente = document.getElementById('clienteSelect')?.value || 'Público General';
+    const pagaCon = parseFloat(document.getElementById('inputPagaCon')?.value) || 0;
 
     if (metodo === 'Efectivo' && pagaCon < total) {
-        if (typeof showToast === 'function') showToast('El efectivo entregado es menor al total', 'warning');
+        mostrarToastPOS('El efectivo entregado es menor al total', 'warning');
         return;
     }
 
@@ -291,55 +393,79 @@ window.procesarVenta = async function() {
         productos: carrito.map(item => ({ id: item.id, cantidad: item.cantidad, precio: item.precio }))
     };
 
+    const botonCobro = document.getElementById('btnProcesarVenta');
+    if (botonCobro) botonCobro.disabled = true;
+
     try {
         // Guardar venta en SQLite y descontar existencias
         const ventaGuardada = await API.post('ventas', nuevaVenta);
+        if (!ventaGuardada) return;
+
         const totalFinal = Number(ventaGuardada?.totalCobrado ?? total);
 
         // Armar el Ticket de Impresión
         document.getElementById('ticketFechaHora').textContent = `Fecha: ${new Date().toLocaleString()}`;
         document.getElementById('ticketCliente').textContent = `Cliente: ${cliente}`;
-        
+
         const ticketBody = document.getElementById('ticketBodyItems');
         if (ticketBody) {
             ticketBody.innerHTML = '';
             carrito.forEach(item => {
                 const row = document.createElement('div');
-                row.style.cssText = 'display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.85rem;';
-                row.innerHTML = `<span>${item.cantidad}x ${escapeHtml(item.nombre)}</span><span>$${(item.precio * item.cantidad).toFixed(2)}</span>`;
+                row.className = 'ticket-item-row';
+                row.innerHTML = `<span>${Number(item.cantidad)}x ${escapeHtml(item.nombre)}</span><span>${formatearMonedaPOS(Number(item.precio) * Number(item.cantidad))}</span>`;
                 ticketBody.appendChild(row);
             });
         }
 
-        document.getElementById('ticketTotal').textContent = `TOTAL: $${totalFinal.toFixed(2)}`;
+        document.getElementById('ticketTotal').textContent = `TOTAL: ${formatearMonedaPOS(totalFinal)}`;
         document.getElementById('ticketPagoMetodo').textContent = `Método: ${metodo}`;
         document.getElementById('ticketCambio').textContent = metodo === 'Efectivo'
-            ? `Cambio: $${Math.max(0, pagaCon - totalFinal).toFixed(2)}`
+            ? `Cambio: ${formatearMonedaPOS(Math.max(0, pagaCon - totalFinal))}`
             : '';
 
         // Mostrar Modal de Ticket
         const modalTicket = document.getElementById('modalTicket');
-        if (modalTicket) modalTicket.style.display = 'flex';
+        if (modalTicket) {
+            modalTicket.classList.add('active');
+            modalTicket.setAttribute('aria-hidden', 'false');
+        }
 
         // Limpiar carrito y actualizar catálogo
         carrito = [];
         renderCarrito();
-        document.getElementById('inputPagaCon').value = '';
-        await cargarCatalogoPOS();
+        const inputPagaCon = document.getElementById('inputPagaCon');
+        if (inputPagaCon) inputPagaCon.value = '';
 
-        if (typeof showToast === 'function') showToast('Venta registrada con éxito', 'success');
-
+        await Promise.all([
+            cargarCatalogoPOS(),
+            cargarEstadoCajaPOS({ silencioso: true })
+        ]);
+        mostrarToastPOS('Venta registrada con éxito', 'success');
     } catch (error) {
         console.error('Error en venta:', error);
-        if (typeof showToast === 'function') {
-            showToast(error.message || 'Error al registrar la venta', 'error');
+        mostrarToastPOS(error.message || 'Error al registrar la venta', 'error');
+        if ((error.message || '').toLowerCase().includes('caja')) {
+            await cargarEstadoCajaPOS({ silencioso: true });
         }
         // Refrescar stock real por si otro usuario vendió al mismo tiempo
         await cargarCatalogoPOS();
+    } finally {
+        if (botonCobro) botonCobro.disabled = !cajaAbiertaPOS;
     }
-};
+}
 
-window.cerrarTicket = function() {
+function cerrarTicket() {
     const modalTicket = document.getElementById('modalTicket');
-    if (modalTicket) modalTicket.style.display = 'none';
-};
+    if (!modalTicket) return;
+    modalTicket.classList.remove('active');
+    modalTicket.setAttribute('aria-hidden', 'true');
+}
+
+// Compatibilidad con llamadas existentes desde otros módulos.
+window.filtrarCategoria = filtrarCategoria;
+window.modificarCantidad = modificarCantidad;
+window.toggleEfectivoInput = toggleEfectivoInput;
+window.calcularCambio = calcularCambio;
+window.procesarVenta = procesarVenta;
+window.cerrarTicket = cerrarTicket;

@@ -4,11 +4,12 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 from typing import List, Optional
-from sqlalchemy import func
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from argon2 import PasswordHasher
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from pathlib import Path
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
@@ -34,7 +35,8 @@ import database
 from database import (
     SessionLocal, PropietarioDB, MascotaDB, ProductoDB,
     ConsultaDB, VacunaDB, DesparasitanteDB, CitaDB, VentaDB, ConfigDB,
-    HospitalizacionDB, MonitoreoDB, UsuarioDB, TokenRevocadoDB, AuditoriaDB
+    HospitalizacionDB, MonitoreoDB, UsuarioDB, TokenRevocadoDB, AuditoriaDB,
+    TurnoCajaDB, MovimientoCajaDB
 )
 from paths import BACKUP_DIR, DATA_DIR, DB_PATH, LICENSE_PATH, SECRET_PATH
 from licencia import (
@@ -135,6 +137,7 @@ ROLES_AGENDA = ("ADMIN", "VETERINARIO", "RECEPCION")
 ROLES_INVENTARIO = ("ADMIN", "INVENTARIO")
 ROLES_PRODUCTOS_LECTURA = ("ADMIN", "INVENTARIO", "CAJERO")
 ROLES_VENTAS = ("ADMIN", "CAJERO")
+ROLES_CAJA = ("ADMIN", "CAJERO", "RECEPCION")
 ROLES_DASHBOARD = ("ADMIN", "VETERINARIO", "RECEPCION", "INVENTARIO", "CAJERO")
 
 # Dinero: se calcula siempre con Decimal y se redondea a centavos.
@@ -733,6 +736,22 @@ class VentaDTO(BaseModel):
     fechaVenta: Optional[str] = None
     productos: List[VentaItemDTO]
 
+
+class AbrirCajaDTO(BaseModel):
+    fondo_inicial: Decimal
+
+
+class MovimientoCajaDTO(BaseModel):
+    tipo: str
+    monto: Decimal
+    concepto: str
+
+
+class CerrarCajaDTO(BaseModel):
+    efectivo_contado: Decimal
+    observaciones_cierre: Optional[str] = ""
+
+
 class CitaDTO(BaseModel):
     paciente: Optional[str] = ""
     mascotaId: Optional[int] = None
@@ -1291,12 +1310,28 @@ def obtener_todas_consultas(
 # ==========================================
 # ENDPOINTS: PUNTO DE VENTA
 # ==========================================
+def _obtener_turno_abierto(db: Session) -> Optional[TurnoCajaDB]:
+    return (
+        db.query(TurnoCajaDB)
+        .filter(TurnoCajaDB.estado == "ABIERTA")
+        .order_by(TurnoCajaDB.id.desc())
+        .first()
+    )
+
+
 @app.post("/api/ventas")
 def registrar_venta(dto: VentaDTO, db: Session = Depends(get_db), usuario: UsuarioDB = Depends(requiere_roles(*ROLES_VENTAS))):
     if not (dto.idCliente or "").strip() or not (dto.metodoPago or "").strip():
         raise HTTPException(status_code=400, detail="El cliente y el método de pago son obligatorios")
     if not dto.productos:
         raise HTTPException(status_code=400, detail="La venta no tiene productos")
+
+    turno_abierto = _obtener_turno_abierto(db)
+    if not turno_abierto:
+        raise HTTPException(
+            status_code=400,
+            detail="La caja está cerrada. Abre un turno de caja antes de cobrar.",
+        )
 
     # Agrupamos por producto para que un carrito manipulado no evada el stock.
     cantidades = {}
@@ -1346,7 +1381,10 @@ def registrar_venta(dto: VentaDTO, db: Session = Depends(get_db), usuario: Usuar
             metodoPago=dto.metodoPago,
             totalCobrado=total,  # El servidor manda: se ignora el total del cliente
             fechaVenta=fecha_venta,
-            productos=json.dumps(detalle, ensure_ascii=False)
+            productos=json.dumps(detalle, ensure_ascii=False),
+            turno_id=turno_abierto.id,
+            estado="COMPLETADA",
+            monto_devuelto=CERO_MONETARIO,
         )
         db.add(nueva_venta)
         db.flush()
@@ -1355,7 +1393,7 @@ def registrar_venta(dto: VentaDTO, db: Session = Depends(get_db), usuario: Usuar
             usuario,
             "CREAR",
             "VENTA",
-            f"id={nueva_venta.id}; cliente={dto.idCliente}; metodo={dto.metodoPago}; total={total}; partidas={len(detalle)}",
+            f"id={nueva_venta.id}; turno_id={turno_abierto.id}; cliente={dto.idCliente}; metodo={dto.metodoPago}; total={total}; partidas={len(detalle)}",
         )
         db.commit()
         db.refresh(nueva_venta)
@@ -1370,6 +1408,9 @@ def registrar_venta(dto: VentaDTO, db: Session = Depends(get_db), usuario: Usuar
         "totalCobrado": _float_monetario(nueva_venta.totalCobrado),
         "fechaVenta": nueva_venta.fechaVenta,
         "productos": detalle,
+        "turno_id": nueva_venta.turno_id,
+        "estado": nueva_venta.estado,
+        "monto_devuelto": _float_monetario(nueva_venta.monto_devuelto),
     }
 
 def _normalizar_rango_fechas(fecha_inicio: Optional[str], fecha_fin: Optional[str]) -> tuple[Optional[str], Optional[str]]:
@@ -1453,9 +1494,429 @@ def obtener_todas_ventas(
             "totalCobrado": _float_monetario(venta.totalCobrado),
             "fechaVenta": venta.fechaVenta,
             "productos": venta.productos,
+            "turno_id": venta.turno_id,
+            "estado": venta.estado,
+            "monto_devuelto": _float_monetario(venta.monto_devuelto),
         }
         for venta in ventas
     ]
+
+
+# ==========================================
+# ENDPOINTS: CAJA Y FINANZAS
+# ==========================================
+def _validar_monto_caja(valor, campo: str, permitir_cero: bool = False) -> Decimal:
+    """Convierte y valida montos de caja con precisión de centavos."""
+    try:
+        monto = _decimal_monetario(valor)
+    except (InvalidOperation, ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=f"{campo} debe ser un número válido")
+    if not monto.is_finite():
+        raise HTTPException(status_code=400, detail=f"{campo} debe ser un número válido")
+    if monto < CERO_MONETARIO:
+        raise HTTPException(status_code=400, detail=f"{campo} no puede ser negativo")
+    monto = _redondear_monetario(monto)
+    if not permitir_cero and monto <= CERO_MONETARIO:
+        raise HTTPException(status_code=400, detail=f"{campo} debe ser mayor a 0.00")
+    if monto > MAX_MONETARIO:
+        raise HTTPException(status_code=400, detail=f"{campo} excede el máximo permitido")
+    return monto
+
+
+def _calcular_totales_turno(db: Session, turno: TurnoCajaDB) -> dict:
+    """Calcula en servidor los totales oficiales de un turno con Decimal."""
+    ventas = db.query(VentaDB).filter(VentaDB.turno_id == turno.id).all()
+    total_efectivo = CERO_MONETARIO
+    total_tarjeta = CERO_MONETARIO
+    total_otros = CERO_MONETARIO
+
+    for venta in ventas:
+        estado = (venta.estado or "COMPLETADA").strip().upper()
+        if estado != "COMPLETADA":
+            continue
+        cobrado = _redondear_monetario(_decimal_monetario(venta.totalCobrado))
+        devuelto = _redondear_monetario(_decimal_monetario(venta.monto_devuelto))
+        neto = _redondear_monetario(cobrado - devuelto)
+        if neto < CERO_MONETARIO:
+            neto = CERO_MONETARIO
+        metodo = (venta.metodoPago or "").strip().lower()
+        if "efectivo" in metodo:
+            total_efectivo += neto
+        elif "tarjeta" in metodo:
+            total_tarjeta += neto
+        else:
+            total_otros += neto
+
+    movimientos = (
+        db.query(MovimientoCajaDB)
+        .filter(MovimientoCajaDB.turno_id == turno.id)
+        .all()
+    )
+    total_entradas = CERO_MONETARIO
+    total_salidas = CERO_MONETARIO
+    for movimiento in movimientos:
+        monto = _redondear_monetario(_decimal_monetario(movimiento.monto))
+        tipo = (movimiento.tipo or "").strip().upper()
+        if tipo == "ENTRADA":
+            total_entradas += monto
+        elif tipo == "SALIDA":
+            total_salidas += monto
+
+    total_efectivo = _redondear_monetario(total_efectivo)
+    total_tarjeta = _redondear_monetario(total_tarjeta)
+    total_otros = _redondear_monetario(total_otros)
+    total_entradas = _redondear_monetario(total_entradas)
+    total_salidas = _redondear_monetario(total_salidas)
+    fondo_inicial = _redondear_monetario(_decimal_monetario(turno.fondo_inicial))
+
+    # Preparado para Caja y Finanzas 2: aquí se sumarán abonos y se restarán
+    # reembolsos en efectivo sin cambiar la fórmula base.
+    efectivo_esperado = _redondear_monetario(
+        fondo_inicial + total_efectivo + total_entradas - total_salidas
+    )
+
+    return {
+        "total_ventas_efectivo": total_efectivo,
+        "total_ventas_tarjeta": total_tarjeta,
+        "total_ventas_otros": total_otros,
+        "total_entradas": total_entradas,
+        "total_salidas": total_salidas,
+        "efectivo_esperado": efectivo_esperado,
+    }
+
+
+def _serializar_movimiento_caja(movimiento: MovimientoCajaDB) -> dict:
+    return {
+        "id": movimiento.id,
+        "turno_id": movimiento.turno_id,
+        "tipo": movimiento.tipo,
+        "monto": _float_monetario(movimiento.monto),
+        "concepto": movimiento.concepto,
+        "usuario_id": movimiento.usuario_id,
+        "usuario_nombre": movimiento.usuario_nombre,
+        "fecha_hora": movimiento.fecha_hora,
+    }
+
+
+def _serializar_turno_caja(
+    turno: TurnoCajaDB,
+    totales: Optional[dict] = None,
+    movimientos: Optional[list] = None,
+) -> dict:
+    if totales is None:
+        totales = {
+            "total_ventas_efectivo": _redondear_monetario(
+                _decimal_monetario(turno.total_ventas_efectivo)
+            ),
+            "total_ventas_tarjeta": _redondear_monetario(
+                _decimal_monetario(turno.total_ventas_tarjeta)
+            ),
+            "total_ventas_otros": _redondear_monetario(
+                _decimal_monetario(turno.total_ventas_otros)
+            ),
+            "total_entradas": _redondear_monetario(
+                _decimal_monetario(turno.total_entradas)
+            ),
+            "total_salidas": _redondear_monetario(
+                _decimal_monetario(turno.total_salidas)
+            ),
+            "efectivo_esperado": (
+                _redondear_monetario(_decimal_monetario(turno.efectivo_esperado))
+                if turno.efectivo_esperado is not None
+                else None
+            ),
+        }
+
+    datos = {
+        "abierta": (turno.estado or "").strip().upper() == "ABIERTA",
+        "id": turno.id,
+        "usuario_apertura_id": turno.usuario_apertura_id,
+        "usuario_apertura_nombre": turno.usuario_apertura_nombre,
+        "usuario_cierre_id": turno.usuario_cierre_id,
+        "usuario_cierre_nombre": turno.usuario_cierre_nombre,
+        "fecha_apertura": turno.fecha_apertura,
+        "fecha_cierre": turno.fecha_cierre,
+        "fondo_inicial": _float_monetario(turno.fondo_inicial),
+        "total_ventas_efectivo": _float_monetario(totales["total_ventas_efectivo"]),
+        "total_ventas_tarjeta": _float_monetario(totales["total_ventas_tarjeta"]),
+        "total_ventas_otros": _float_monetario(totales["total_ventas_otros"]),
+        "total_entradas": _float_monetario(totales["total_entradas"]),
+        "total_salidas": _float_monetario(totales["total_salidas"]),
+        "efectivo_esperado": _float_monetario(totales["efectivo_esperado"]),
+        "efectivo_contado": _float_monetario(turno.efectivo_contado),
+        "diferencia": _float_monetario(turno.diferencia),
+        "estado": turno.estado,
+        "observaciones_cierre": turno.observaciones_cierre or "",
+    }
+    if movimientos is not None:
+        datos["movimientos"] = [
+            _serializar_movimiento_caja(movimiento) for movimiento in movimientos
+        ]
+    return datos
+
+
+def _respuesta_caja_actual(db: Session, turno: TurnoCajaDB) -> dict:
+    totales = _calcular_totales_turno(db, turno)
+    movimientos = (
+        db.query(MovimientoCajaDB)
+        .filter(MovimientoCajaDB.turno_id == turno.id)
+        .order_by(MovimientoCajaDB.id.desc())
+        .all()
+    )
+    return _serializar_turno_caja(turno, totales, movimientos)
+
+
+@app.get("/api/caja/actual")
+def obtener_caja_actual(
+    db: Session = Depends(get_db),
+    _usuario: UsuarioDB = Depends(requiere_roles(*ROLES_CAJA)),
+):
+    turno = _obtener_turno_abierto(db)
+    if not turno:
+        return {"abierta": False}
+    return _respuesta_caja_actual(db, turno)
+
+
+@app.post("/api/caja/abrir")
+def abrir_turno_caja(
+    dto: AbrirCajaDTO,
+    db: Session = Depends(get_db),
+    usuario: UsuarioDB = Depends(requiere_roles(*ROLES_CAJA)),
+):
+    fondo_inicial = _validar_monto_caja(
+        dto.fondo_inicial, "El fondo inicial", permitir_cero=True
+    )
+    turno_existente = _obtener_turno_abierto(db)
+    if turno_existente:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Ya existe un turno de caja abierto (turno #{turno_existente.id}). "
+                "Ciérralo antes de abrir otro."
+            ),
+        )
+
+    turno = TurnoCajaDB(
+        usuario_apertura_id=usuario.id,
+        usuario_apertura_nombre=usuario.nombre or usuario.username,
+        fecha_apertura=datetime.now().isoformat(timespec="seconds"),
+        fondo_inicial=fondo_inicial,
+        total_ventas_efectivo=CERO_MONETARIO,
+        total_ventas_tarjeta=CERO_MONETARIO,
+        total_ventas_otros=CERO_MONETARIO,
+        total_entradas=CERO_MONETARIO,
+        total_salidas=CERO_MONETARIO,
+        efectivo_esperado=fondo_inicial,
+        estado="ABIERTA",
+    )
+    try:
+        db.add(turno)
+        db.flush()
+        _auditar(
+            db,
+            usuario,
+            "ABRIR",
+            "TURNO_CAJA",
+            f"turno_id={turno.id}; fondo_inicial={fondo_inicial}; usuario={usuario.username}",
+        )
+        db.commit()
+        db.refresh(turno)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Ya existe un turno de caja abierto. Ciérralo antes de abrir otro.",
+        )
+    except Exception:
+        db.rollback()
+        raise
+
+    return _respuesta_caja_actual(db, turno)
+
+
+@app.post("/api/caja/movimientos")
+def registrar_movimiento_caja(
+    dto: MovimientoCajaDTO,
+    db: Session = Depends(get_db),
+    usuario: UsuarioDB = Depends(requiere_roles(*ROLES_CAJA)),
+):
+    turno = _obtener_turno_abierto(db)
+    if not turno:
+        raise HTTPException(
+            status_code=400,
+            detail="No hay un turno de caja abierto. Abre la caja para registrar movimientos.",
+        )
+
+    tipo = (dto.tipo or "").strip().upper()
+    if tipo not in ("ENTRADA", "SALIDA"):
+        raise HTTPException(
+            status_code=400, detail="El tipo de movimiento debe ser ENTRADA o SALIDA"
+        )
+    concepto = (dto.concepto or "").strip()
+    if not concepto:
+        raise HTTPException(status_code=400, detail="El concepto es obligatorio")
+    if len(concepto) > 500:
+        raise HTTPException(
+            status_code=400, detail="El concepto no puede exceder 500 caracteres"
+        )
+    monto = _validar_monto_caja(dto.monto, "El monto", permitir_cero=False)
+
+    movimiento = MovimientoCajaDB(
+        turno_id=turno.id,
+        tipo=tipo,
+        monto=monto,
+        concepto=concepto,
+        usuario_id=usuario.id,
+        usuario_nombre=usuario.nombre or usuario.username,
+        fecha_hora=datetime.now().isoformat(timespec="seconds"),
+    )
+    try:
+        db.add(movimiento)
+        db.flush()
+        _auditar(
+            db,
+            usuario,
+            "CREAR",
+            "MOVIMIENTO_CAJA",
+            (
+                f"movimiento_id={movimiento.id}; turno_id={turno.id}; tipo={tipo}; "
+                f"monto={monto}; concepto={concepto[:200]}"
+            ),
+        )
+        db.commit()
+        db.refresh(movimiento)
+    except Exception:
+        db.rollback()
+        raise
+
+    return _serializar_movimiento_caja(movimiento)
+
+
+@app.post("/api/caja/cerrar")
+def cerrar_turno_caja(
+    dto: CerrarCajaDTO,
+    db: Session = Depends(get_db),
+    usuario: UsuarioDB = Depends(requiere_roles(*ROLES_CAJA)),
+):
+    efectivo_contado = _validar_monto_caja(
+        dto.efectivo_contado, "El efectivo contado", permitir_cero=True
+    )
+    observaciones = (dto.observaciones_cierre or "").strip()
+    if len(observaciones) > 2000:
+        raise HTTPException(
+            status_code=400,
+            detail="Las observaciones no pueden exceder 2000 caracteres",
+        )
+
+    turno = _obtener_turno_abierto(db)
+    if not turno:
+        raise HTTPException(
+            status_code=400,
+            detail="No hay un turno de caja abierto para cerrar.",
+        )
+
+    try:
+        totales = _calcular_totales_turno(db, turno)
+        turno.total_ventas_efectivo = totales["total_ventas_efectivo"]
+        turno.total_ventas_tarjeta = totales["total_ventas_tarjeta"]
+        turno.total_ventas_otros = totales["total_ventas_otros"]
+        turno.total_entradas = totales["total_entradas"]
+        turno.total_salidas = totales["total_salidas"]
+        turno.efectivo_esperado = totales["efectivo_esperado"]
+        turno.efectivo_contado = efectivo_contado
+        turno.diferencia = _redondear_monetario(
+            efectivo_contado - totales["efectivo_esperado"]
+        )
+        turno.estado = "CERRADA"
+        turno.fecha_cierre = datetime.now().isoformat(timespec="seconds")
+        turno.usuario_cierre_id = usuario.id
+        turno.usuario_cierre_nombre = usuario.nombre or usuario.username
+        turno.observaciones_cierre = observaciones
+        db.flush()
+        _auditar(
+            db,
+            usuario,
+            "CERRAR",
+            "TURNO_CAJA",
+            (
+                f"turno_id={turno.id}; efectivo_esperado={turno.efectivo_esperado}; "
+                f"efectivo_contado={turno.efectivo_contado}; "
+                f"diferencia={turno.diferencia}; usuario={usuario.username}"
+            ),
+        )
+        db.commit()
+        db.refresh(turno)
+    except Exception:
+        db.rollback()
+        raise
+
+    movimientos = (
+        db.query(MovimientoCajaDB)
+        .filter(MovimientoCajaDB.turno_id == turno.id)
+        .order_by(MovimientoCajaDB.id.asc())
+        .all()
+    )
+    totales_oficiales = {
+        "total_ventas_efectivo": _redondear_monetario(
+            _decimal_monetario(turno.total_ventas_efectivo)
+        ),
+        "total_ventas_tarjeta": _redondear_monetario(
+            _decimal_monetario(turno.total_ventas_tarjeta)
+        ),
+        "total_ventas_otros": _redondear_monetario(
+            _decimal_monetario(turno.total_ventas_otros)
+        ),
+        "total_entradas": _redondear_monetario(
+            _decimal_monetario(turno.total_entradas)
+        ),
+        "total_salidas": _redondear_monetario(
+            _decimal_monetario(turno.total_salidas)
+        ),
+        "efectivo_esperado": _redondear_monetario(
+            _decimal_monetario(turno.efectivo_esperado)
+        ),
+    }
+    return _serializar_turno_caja(turno, totales_oficiales, movimientos)
+
+
+@app.get("/api/caja/historial")
+def obtener_historial_caja(
+    fecha_inicio: Optional[str] = Query(None),
+    fecha_fin: Optional[str] = Query(None),
+    fechaInicio: Optional[str] = Query(None, include_in_schema=False),
+    fechaFin: Optional[str] = Query(None, include_in_schema=False),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    usuario: UsuarioDB = Depends(requiere_roles(*ROLES_CAJA)),
+):
+    inicio, fin = _resolver_parametros_fecha(
+        fecha_inicio, fecha_fin, fechaInicio, fechaFin
+    )
+    consulta = db.query(TurnoCajaDB).filter(TurnoCajaDB.estado == "CERRADA")
+    if usuario.rol != "ADMIN":
+        # Cajero/Recepción solo consulta los turnos en los que participó.
+        consulta = consulta.filter(
+            or_(
+                TurnoCajaDB.usuario_apertura_id == usuario.id,
+                TurnoCajaDB.usuario_cierre_id == usuario.id,
+            )
+        )
+    if inicio:
+        consulta = consulta.filter(TurnoCajaDB.fecha_apertura >= inicio)
+    if fin:
+        dia_siguiente = (
+            datetime.strptime(fin, "%Y-%m-%d").date() + timedelta(days=1)
+        ).isoformat()
+        consulta = consulta.filter(TurnoCajaDB.fecha_apertura < dia_siguiente)
+
+    turnos = (
+        consulta.order_by(TurnoCajaDB.fecha_apertura.desc(), TurnoCajaDB.id.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+    return [_serializar_turno_caja(turno) for turno in turnos]
 
 
 @app.get("/api/reportes/resumen")

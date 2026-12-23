@@ -1,0 +1,673 @@
+/* ==========================================================================
+   VETSYS - CAJA Y VENTAS
+   Estilos del módulo de turnos, movimientos y cortes de caja.
+   ========================================================================== */
+
+.caja-main {
+    max-width: 1500px;
+}
+
+.caja-top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.caja-subtitulo {
+    margin-top: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+}
+
+.caja-header-acciones {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.caja-badge-abierta {
+    background-color: var(--success-bg);
+    color: var(--success-text);
+}
+
+.caja-badge-cerrada {
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+}
+
+.caja-tabs {
+    flex-wrap: wrap;
+}
+
+.caja-panel[hidden] {
+    display: none !important;
+}
+
+.caja-main [hidden] {
+    display: none !important;
+}
+
+.caja-loading {
+    background-color: #ebf8ff;
+    border: 1px solid #bee3f8;
+    color: #2a4365;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.caja-alert {
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.caja-alert-error {
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    border: 1px solid #feb2b2;
+}
+
+.caja-error {
+    min-height: 1.2rem;
+    color: #c53030;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.caja-descripcion {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin-bottom: 1rem;
+}
+
+.caja-ayuda {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+/* --------------------------------------------------------------------------
+   APERTURA DE CAJA
+   -------------------------------------------------------------------------- */
+.caja-apertura-wrapper {
+    display: flex;
+    justify-content: center;
+}
+
+.caja-apertura-card {
+    max-width: 620px;
+}
+
+.caja-apertura-encabezado {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.caja-apertura-encabezado h3 {
+    margin-bottom: 0.35rem;
+}
+
+.caja-apertura-encabezado p {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.caja-icono-grande {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   FORMULARIOS
+   -------------------------------------------------------------------------- */
+.caja-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.caja-form-apertura {
+    max-width: 420px;
+}
+
+.caja-form-movimiento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.caja-form-ancho {
+    grid-column: 1 / -1;
+}
+
+.caja-form-acciones {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.caja-form textarea {
+    resize: vertical;
+    min-height: 84px;
+}
+
+/* --------------------------------------------------------------------------
+   TURNO ABIERTO: BANNER Y TARJETAS DE RESUMEN
+   -------------------------------------------------------------------------- */
+.caja-turno-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    border-left: 5px solid #38a169;
+}
+
+.caja-etiqueta-turno {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #2f855a;
+    background-color: #c6f6d5;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    margin-bottom: 0.35rem;
+}
+
+.caja-turno-datos h3 {
+    margin-bottom: 0.25rem;
+}
+
+.caja-turno-meta {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.caja-resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.caja-resumen-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-top: 4px solid #a0aec0;
+    border-radius: 8px;
+    padding: 1.1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.caja-resumen-titulo {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+}
+
+.caja-resumen-valor {
+    font-size: 1.45rem;
+    line-height: 1.15;
+    color: var(--text-color);
+}
+
+.caja-resumen-detalle {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.caja-resumen-fondo {
+    border-top-color: #805ad5;
+}
+
+.caja-resumen-esperado {
+    border-top-color: var(--primary-color);
+    background-color: #ebf8ff;
+}
+
+.caja-resumen-esperado .caja-resumen-valor {
+    color: var(--primary-hover);
+}
+
+.caja-resumen-entrada {
+    border-top-color: #38a169;
+}
+
+.caja-resumen-entrada .caja-resumen-valor {
+    color: #2f855a;
+}
+
+.caja-resumen-salida {
+    border-top-color: #e53e3e;
+}
+
+.caja-resumen-salida .caja-resumen-valor {
+    color: #c53030;
+}
+
+/* --------------------------------------------------------------------------
+   OPERACIONES: MOVIMIENTOS
+   -------------------------------------------------------------------------- */
+.caja-operaciones-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.caja-operaciones-grid .card {
+    margin-bottom: 0;
+}
+
+.caja-tabla-contenedor {
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+}
+
+.caja-tabla th,
+.caja-tabla td {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.86rem;
+}
+
+.caja-columna-numero {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.caja-mov-badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.caja-mov-entrada {
+    background-color: var(--success-bg);
+    color: var(--success-text);
+}
+
+.caja-mov-salida {
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+}
+
+.caja-vacio {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 1.25rem 0.5rem 0.25rem;
+}
+
+.caja-placeholder {
+    min-height: 150px;
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    background-color: #f7fafc;
+}
+
+/* --------------------------------------------------------------------------
+   CORTES ANTERIORES
+   -------------------------------------------------------------------------- */
+.caja-filtros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(160px, 220px)) auto;
+    gap: 1rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+.caja-filtros-acciones {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding-bottom: 0.1rem;
+}
+
+.caja-paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    margin-top: 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.caja-diferencia-positiva {
+    color: #2f855a;
+    font-weight: 700;
+}
+
+.caja-diferencia-negativa {
+    color: #c53030;
+    font-weight: 700;
+}
+
+.caja-diferencia-cero {
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   MODAL DE CIERRE
+   -------------------------------------------------------------------------- */
+.caja-modal-cierre {
+    width: min(620px, 95vw);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.caja-boton-cerrar-modal {
+    background: none;
+    border: none;
+    padding: 0 0.25rem;
+    line-height: 1;
+}
+
+.caja-modal-cuerpo {
+    padding-top: 1rem;
+}
+
+.caja-modal-aviso {
+    background-color: #feebc8;
+    color: var(--warning-text);
+    border: 1px solid #fbd38d;
+    border-radius: 6px;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+}
+
+.caja-resumen-cierre {
+    background-color: #f7fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.1rem;
+    display: grid;
+    gap: 0.45rem;
+}
+
+.caja-fila-resumen {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9rem;
+}
+
+.caja-fila-total {
+    border-top: 2px solid var(--border-color);
+    padding-top: 0.5rem;
+    margin-top: 0.2rem;
+    font-size: 1rem;
+    color: var(--primary-hover);
+}
+
+.caja-diferencia-previsualizacion {
+    background-color: #edf2f7;
+    border-radius: 6px;
+    padding: 0.65rem 0.8rem;
+    font-size: 0.9rem;
+}
+
+.caja-modal-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   BOTONES AUXILIARES
+   -------------------------------------------------------------------------- */
+.btn-danger {
+    background-color: #e53e3e;
+    color: #ffffff;
+}
+
+.btn-danger:hover {
+    background-color: #c53030;
+}
+
+.btn-sm {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.84rem;
+}
+
+/* --------------------------------------------------------------------------
+   TICKET DE CORTE
+   -------------------------------------------------------------------------- */
+.caja-ticket-modal {
+    width: min(380px, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+    font-family: 'Consolas', 'Lucida Console', 'Courier New', monospace;
+    text-align: center;
+}
+
+.caja-ticket-modal .ticket-header h3 {
+    margin-bottom: 0.25rem;
+}
+
+.caja-ticket-modal .ticket-header p {
+    margin: 0.1rem 0;
+    font-size: 0.8rem;
+}
+
+.caja-ticket-modal hr {
+    border: 0;
+    border-top: 1px dashed #718096;
+    margin: 0.85rem 0;
+}
+
+.caja-ticket-modal .ticket-body {
+    text-align: left;
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.ticket-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.3rem;
+}
+
+.ticket-fila .ticket-valor {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ticket-total {
+    border-top: 1px solid #2d3748;
+    padding-top: 0.4rem;
+    margin-top: 0.5rem;
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+
+.ticket-seccion {
+    margin-top: 0.75rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed #a0aec0;
+}
+
+.ticket-seccion-titulo {
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    letter-spacing: 0.03em;
+}
+
+.ticket-diferencia-positiva {
+    color: #22543d;
+    font-weight: 700;
+}
+
+.ticket-diferencia-negativa {
+    color: #9b2c2c;
+    font-weight: 700;
+}
+
+.ticket-nota {
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.caja-ticket-modal .ticket-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+}
+
+.caja-ticket-modal .ticket-actions .btn {
+    flex: 1 1 130px;
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVO
+   -------------------------------------------------------------------------- */
+@media (max-width: 1050px) {
+    .caja-operaciones-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .caja-main {
+        padding: 1rem;
+    }
+
+    .caja-form-movimiento {
+        grid-template-columns: 1fr;
+    }
+
+    .caja-filtros {
+        grid-template-columns: 1fr;
+    }
+
+    .caja-turno-banner {
+        align-items: flex-start;
+    }
+
+    .caja-modal-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .caja-modal-acciones .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 340px) {
+    .caja-ticket-modal .ticket-actions {
+        flex-direction: column;
+    }
+}
+
+/* ==========================================================================
+   IMPRESIÓN DEL TICKET DE CORTE
+   ========================================================================== */
+@media print {
+    body.corte-ticket-visible {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+    }
+
+    body.corte-ticket-visible > *:not(#modalCorteTicket) {
+        display: none !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 80mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket .modal-content,
+    body.corte-ticket-visible #modalCorteTicket .caja-ticket-modal {
+        display: block !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        max-height: none !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket .ticket-actions,
+    body.corte-ticket-visible #modalCorteTicket button {
+        display: none !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket hr {
+        border: 0 !important;
+        border-top: 1px dashed #000000 !important;
+        margin: 2mm 0 !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket .ticket-header h3 {
+        font-size: 12pt !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket .ticket-header p,
+    body.corte-ticket-visible #modalCorteTicket .ticket-body {
+        font-size: 8.5pt !important;
+    }
+
+    body.corte-ticket-visible #modalCorteTicket .ticket-body {
+        color: #000000 !important;
+    }
+
+    @page {
+        margin: 3mm;
+    }
+}

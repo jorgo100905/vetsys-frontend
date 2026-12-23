@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Punto de Venta - VetSys</title>
-    <link rel="stylesheet" href="style.css?v=20261216-fase6">
-    <link rel="stylesheet" href="pos.css?v=20261216-fase6">
+    <link rel="stylesheet" href="style.css?v=20261223-caja1">
+    <link rel="stylesheet" href="pos.css?v=20261223-caja1">
 </head>
 <body>
 
@@ -15,16 +15,17 @@
             <h2>🐾 VetSys</h2>
         </div>
         <nav class="sidebar-menu">
-            <a href="index.html?v=20261216-fase6">📊 Dashboard</a>
-            <a href="citas.html?v=20261216-fase6">📅 Agenda de Citas</a>
-            <a href="expedientes.html?v=20261216-fase6">📋 Expedientes</a>
-            <a href="consulta.html?v=20261216-fase6">🩺 Consulta Médica</a>
-            <a href="historial.html?v=20261216-fase6">📜 Historiales</a>
-            <a href="inventario.html?v=20261216-fase6">📦 Inventario</a>
-            <a href="pos.html?v=20261216-fase6" class="active">💳 Punto de Venta</a>
-            <a href="reportes.html?v=20261216-fase6">📈 Reportes</a>
-            <a href="hospitalizacion.html?v=20261216-fase6">🏥 Hospitalización</a>
-            <a href="config.html?v=20261216-fase6">⚙️ Configuración</a>
+            <a href="index.html?v=20261223-caja1">📊 Dashboard</a>
+            <a href="citas.html?v=20261223-caja1">📅 Agenda de Citas</a>
+            <a href="expedientes.html?v=20261223-caja1">📋 Expedientes</a>
+            <a href="consulta.html?v=20261223-caja1">🩺 Consulta Médica</a>
+            <a href="historial.html?v=20261223-caja1">📜 Historiales</a>
+            <a href="inventario.html?v=20261223-caja1">📦 Inventario</a>
+            <a href="pos.html?v=20261223-caja1" class="active">💳 Punto de Venta</a>
+            <a href="caja.html?v=20261223-caja1">💵 Caja y Ventas</a>
+            <a href="reportes.html?v=20261223-caja1">📈 Reportes</a>
+            <a href="hospitalizacion.html?v=20261223-caja1">🏥 Hospitalización</a>
+            <a href="config.html?v=20261223-caja1">⚙️ Configuración</a>
         </nav>
     </aside>
 
@@ -33,12 +34,13 @@
         <header class="top-header">
             <h2>💳 Punto de Venta y Caja (POS)</h2>
             <div class="caja-status">
-                <span>Estado de Caja: <strong class="badge-open">🟢 Abierta</strong></span>
+                <span>Estado de Caja: <strong id="posCajaEstado" class="badge badge-closed">Consultando...</strong></span>
+                <a href="caja.html?v=20261223-caja1" class="pos-caja-link">Abrir Caja y Ventas</a>
             </div>
         </header>
 
         <div class="pos-container">
-            
+
             <!-- COLUMNA IZQUIERDA: CATÁLOGO Y BÚSQUEDA RÁPIDA -->
             <section class="pos-catalog-section">
                 <div class="card">
@@ -46,11 +48,11 @@
                         <input type="text" id="posSearchInput" placeholder="🔍 Escanear código de barras o buscar producto/servicio...">
                     </div>
                     <div class="category-pills">
-                        <button class="pill active" onclick="filtrarCategoria('TODOS', this)">Todos</button>
-                        <button class="pill" onclick="filtrarCategoria('SERVICIOS', this)">🩺 Consultas/Servicios</button>
-                        <button class="pill" onclick="filtrarCategoria('MEDICAMENTO', this)">💊 Farmacia</button>
-                        <button class="pill" onclick="filtrarCategoria('ALIMENTO', this)">🦴 Alimentos</button>
-                        <button class="pill" onclick="filtrarCategoria('ACCESORIO', this)">🧼 Estética/Otros</button>
+                        <button type="button" class="pill active" data-categoria="TODOS">Todos</button>
+                        <button type="button" class="pill" data-categoria="SERVICIOS">🩺 Consultas/Servicios</button>
+                        <button type="button" class="pill" data-categoria="MEDICAMENTO">💊 Farmacia</button>
+                        <button type="button" class="pill" data-categoria="ALIMENTO">🦴 Alimentos</button>
+                        <button type="button" class="pill" data-categoria="ACCESORIO">🧼 Estética/Otros</button>
                     </div>
                 </div>
 
@@ -63,15 +65,13 @@
             <!-- COLUMNA DERECHA: CARRITO DE COMPRAS Y COBRO -->
             <section class="pos-cart-section">
                 <div class="card cart-card">
-                    <h3>🛒 Ticket de Venta Current</h3>
-                    
+                    <h3>🛒 Ticket de Venta Actual</h3>
+
                     <!-- SELECCIÓN DE CLIENTE -->
                     <div class="client-selector">
                         <label for="clienteSelect">Cliente / Dueño:</label>
                         <select id="clienteSelect">
-                            <option value="1">Cliente Mostrador (Público General)</option>
-                            <option value="2">Jorge Armendáriz (Mascota: Bobi)</option>
-                            <option value="3">María López (Mascota: Luna)</option>
+                            <option value="Público General">Cliente Mostrador (Público General)</option>
                         </select>
                     </div>
 
@@ -111,9 +111,15 @@
 
                     <!-- METODO DE PAGO Y COBRO -->
                     <div class="checkout-box">
+                        <div class="pos-caja-cerrada" id="posCajaCerradaAviso" role="alert" hidden>
+                            <strong>🔒 La caja está cerrada</strong>
+                            <p>Para cobrar una venta primero debes abrir un turno de caja.</p>
+                            <a href="caja.html?v=20261223-caja1" class="btn btn-primary btn-block">Ir a Caja y Ventas</a>
+                        </div>
+
                         <div class="form-group">
                             <label for="metodoPago">Método de Pago:</label>
-                            <select id="metodoPago" onchange="toggleEfectivoInput()">
+                            <select id="metodoPago">
                                 <option value="Efectivo">💵 Efectivo</option>
                                 <option value="Tarjeta">💳 Tarjeta de Débito/Crédito</option>
                                 <option value="Transferencia">📲 Transferencia SPEI</option>
@@ -121,14 +127,14 @@
                         </div>
                         <div class="form-group" id="groupPagaCon">
                             <label for="inputPagaCon">Paga con ($):</label>
-                            <input type="number" id="inputPagaCon" placeholder="0.00" onkeyup="calcularCambio()">
+                            <input type="number" id="inputPagaCon" placeholder="0.00" min="0" step="0.01" inputmode="decimal">
                         </div>
                         <div class="summary-row cambio-row" id="groupCambio">
                             <span>Cambio:</span>
                             <strong id="lblCambio">$0.00</strong>
                         </div>
 
-                        <button class="btn btn-success btn-block" onclick="procesarVenta()">PROCESAR COBRO 💳</button>
+                        <button type="button" class="btn btn-success btn-block" id="btnProcesarVenta" disabled>PROCESAR COBRO 💳</button>
                     </div>
                 </div>
             </section>
@@ -136,8 +142,8 @@
     </main>
 
     <!-- MODAL DE TICKET / COMPROBANTE -->
-    <div class="modal" id="modalTicket">
-        <div class="modal-content ticket-modal">
+    <div class="modal" id="modalTicket" aria-hidden="true">
+        <div class="modal-content ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketClinicaNombre">
             <div class="ticket-header">
                 <h3 id="ticketClinicaNombre">Clínica Veterinaria VetSys</h3>
                 <p id="ticketClinicaDireccion">Av. Principal #100, Saucillo, Chih.</p>
@@ -157,15 +163,15 @@
                 <br>
                 <p>¡Gracias por confiar la salud de su mascota con nosotros!</p>
                 <div class="ticket-actions">
-                    <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir Ticket</button>
-                    <button class="btn btn-secondary" onclick="cerrarTicket()">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="btnImprimirTicket">🖨️ Imprimir Ticket</button>
+                    <button type="button" class="btn btn-secondary" id="btnCerrarTicket">Cerrar</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="api.js?v=20261216-fase6"></script>
-    <script src="pos.js?v=20261216-fase6"></script>
-    <script src="auth.js?v=20261216-fase6"></script>
+    <script src="api.js?v=20261223-caja1"></script>
+    <script src="pos.js?v=20261223-caja1"></script>
+    <script src="auth.js?v=20261223-caja1"></script>
 </body>
 </html>

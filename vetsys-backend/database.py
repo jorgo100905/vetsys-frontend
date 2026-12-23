@@ -146,6 +146,78 @@ class CitaDB(Base):
 
     mascota = relationship("MascotaDB", back_populates="citas")
 
+class TurnoCajaDB(Base):
+    __tablename__ = "turnos_caja"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_apertura_id = Column(Integer, nullable=False, index=True)
+    usuario_apertura_nombre = Column(String, nullable=False)
+    usuario_cierre_id = Column(Integer, nullable=True, index=True)
+    usuario_cierre_nombre = Column(String, nullable=True)
+    fecha_apertura = Column(String, nullable=False, index=True)
+    fecha_cierre = Column(String, nullable=True, index=True)
+    fondo_inicial = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
+    total_ventas_efectivo = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
+    total_ventas_tarjeta = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
+    total_ventas_otros = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
+    total_entradas = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
+    total_salidas = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
+    efectivo_esperado = Column(Numeric(10, 2), nullable=True)
+    efectivo_contado = Column(Numeric(10, 2), nullable=True)
+    diferencia = Column(Numeric(10, 2), nullable=True)
+    estado = Column(
+        String,
+        nullable=False,
+        default="ABIERTA",
+        server_default=text("'ABIERTA'"),
+        index=True,
+    )
+    observaciones_cierre = Column(String, nullable=True)
+
+
+class MovimientoCajaDB(Base):
+    __tablename__ = "movimientos_caja"
+
+    id = Column(Integer, primary_key=True, index=True)
+    turno_id = Column(Integer, ForeignKey("turnos_caja.id"), nullable=False, index=True)
+    tipo = Column(String, nullable=False, index=True)
+    monto = Column(Numeric(10, 2), nullable=False)
+    concepto = Column(String, nullable=False)
+    usuario_id = Column(Integer, nullable=False, index=True)
+    usuario_nombre = Column(String, nullable=False)
+    fecha_hora = Column(String, nullable=False, index=True)
+
+
 class VentaDB(Base):
     __tablename__ = "ventas"
     id = Column(Integer, primary_key=True, index=True)
@@ -154,6 +226,20 @@ class VentaDB(Base):
     totalCobrado = Column(Numeric(10, 2))
     fechaVenta = Column(String, index=True)
     productos = Column(String)
+    turno_id = Column(Integer, ForeignKey("turnos_caja.id"), nullable=True, index=True)
+    estado = Column(
+        String,
+        nullable=False,
+        default="COMPLETADA",
+        server_default=text("'COMPLETADA'"),
+        index=True,
+    )
+    monto_devuelto = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default=text("0.00"),
+    )
 
 class ConfigDB(Base):
     __tablename__ = "configuracion"
@@ -360,6 +446,43 @@ def migrar_esquema_monetario():
             conexion.execute(text("ALTER TABLE ventas_nueva RENAME TO ventas"))
 
 
+def migrar_esquema_caja():
+    """Agrega columnas de caja a ventas creadas antes de Caja y Finanzas."""
+    inspector = inspect(engine)
+    if "ventas" not in inspector.get_table_names():
+        return
+
+    columnas = {columna["name"] for columna in inspector.get_columns("ventas")}
+    with engine.begin() as conexion:
+        if "turno_id" not in columnas:
+            conexion.execute(
+                text("ALTER TABLE ventas ADD COLUMN turno_id INTEGER REFERENCES turnos_caja(id)")
+            )
+        if "estado" not in columnas:
+            conexion.execute(
+                text(
+                    "ALTER TABLE ventas "
+                    "ADD COLUMN estado VARCHAR NOT NULL DEFAULT 'COMPLETADA'"
+                )
+            )
+        if "monto_devuelto" not in columnas:
+            conexion.execute(
+                text(
+                    "ALTER TABLE ventas "
+                    "ADD COLUMN monto_devuelto NUMERIC(10, 2) NOT NULL DEFAULT 0.00"
+                )
+            )
+        conexion.execute(
+            text(
+                "UPDATE ventas SET estado = 'COMPLETADA' "
+                "WHERE estado IS NULL OR TRIM(estado) = ''"
+            )
+        )
+        conexion.execute(
+            text("UPDATE ventas SET monto_devuelto = 0.00 WHERE monto_devuelto IS NULL")
+        )
+
+
 def migrar_esquema_citas():
     """Agrega mascotaId y vincula las citas históricas cuando el nombre es único."""
     inspector = inspect(engine)
@@ -434,6 +557,18 @@ def migrar_indices():
         'CREATE INDEX IF NOT EXISTS ix_ventas_metodoPago ON ventas ("metodoPago")',
         'CREATE INDEX IF NOT EXISTS ix_ventas_fechaVenta ON ventas ("fechaVenta")',
         "CREATE INDEX IF NOT EXISTS ix_ventas_id ON ventas (id)",
+        "CREATE INDEX IF NOT EXISTS ix_ventas_turno_id ON ventas (turno_id)",
+        "CREATE INDEX IF NOT EXISTS ix_ventas_estado ON ventas (estado)",
+        "CREATE INDEX IF NOT EXISTS ix_turnos_caja_estado ON turnos_caja (estado)",
+        "CREATE INDEX IF NOT EXISTS ix_turnos_caja_fecha_apertura ON turnos_caja (fecha_apertura)",
+        "CREATE INDEX IF NOT EXISTS ix_turnos_caja_fecha_cierre ON turnos_caja (fecha_cierre)",
+        "CREATE INDEX IF NOT EXISTS ix_turnos_caja_usuario_apertura_id ON turnos_caja (usuario_apertura_id)",
+        "CREATE INDEX IF NOT EXISTS ix_turnos_caja_usuario_cierre_id ON turnos_caja (usuario_cierre_id)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos_caja_una_abierta ON turnos_caja (estado) WHERE estado = 'ABIERTA'",
+        "CREATE INDEX IF NOT EXISTS ix_movimientos_caja_turno_id ON movimientos_caja (turno_id)",
+        "CREATE INDEX IF NOT EXISTS ix_movimientos_caja_tipo ON movimientos_caja (tipo)",
+        "CREATE INDEX IF NOT EXISTS ix_movimientos_caja_usuario_id ON movimientos_caja (usuario_id)",
+        "CREATE INDEX IF NOT EXISTS ix_movimientos_caja_fecha_hora ON movimientos_caja (fecha_hora)",
         "CREATE INDEX IF NOT EXISTS ix_productos_nombre ON productos (nombre)",
         "CREATE INDEX IF NOT EXISTS ix_productos_categoria ON productos (categoria)",
         "CREATE INDEX IF NOT EXISTS ix_productos_id ON productos (id)",
@@ -463,6 +598,7 @@ def preparar_base_restaurada():
     migrar_esquema_productos()
     migrar_esquema_mascotas()
     migrar_esquema_monetario()
+    migrar_esquema_caja()
     migrar_esquema_citas()
     migrar_esquema_usuarios()
     migrar_indices()
@@ -471,6 +607,7 @@ def preparar_base_restaurada():
 migrar_esquema_productos()
 migrar_esquema_mascotas()
 migrar_esquema_monetario()
+migrar_esquema_caja()
 migrar_esquema_citas()
 migrar_esquema_usuarios()
 migrar_indices()

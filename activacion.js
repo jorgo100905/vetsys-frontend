@@ -2,7 +2,7 @@
 // VETSYS - ACTIVACIÓN DE LICENCIA OFFLINE
 // ==========================================================================
 
-const VERSION_ASSETS = '?v=20261216-fase6';
+const VERSION_ASSETS = '?v=20261223-caja1';
 
 const ETIQUETAS_LICENCIA = {
     activa: 'Licencia activa',
