@@ -1,0 +1,110 @@
+﻿CONTRATO DE LICENCIA DE USUARIO FINAL (EULA)
+VetSys Desktop 1.0 - Versión 1.0 - Última actualización: 16 de diciembre de 2026
+
+IMPORTANTE: LEA ESTE CONTRATO ANTES DE INSTALAR O UTILIZAR VETSYS. Al marcar la casilla de aceptación durante la instalación, pulsar el botón de aceptación, instalar, activar o utilizar el Software, usted manifiesta haber leído, comprendido y aceptado íntegramente este Contrato de Licencia de Usuario Final. Si no está de acuerdo, cancele la instalación y no utilice el Software.
+
+1. PARTES Y DEFINICIONES
+
+El presente Contrato de Licencia de Usuario Final (el "Contrato") se celebra entre usted, persona física o moral que adquiere, instala o usa el Software (el "Licenciatario"), y Jorge Armendáriz, Manuel Castañeda y Jesse Domínguez, titulares de los derechos de VetSys (el "Licenciante"), con el alcance de la legislación mexicana. El medio de contacto del Licenciante es el que se proporcione al momento de la adquisición o contratación del Software.
+
+Para efectos de este Contrato:
+
+- "Software": VetSys Desktop 1.0, incluyendo la aplicación de escritorio, el servidor local, los archivos de interfaz, la documentación, las actualizaciones que el Licenciante proporcione y los componentes de terceros incorporados.
+
+- "Licencia": el archivo de licencia emitido por el Licenciante que contiene la identidad de la clínica, la vigencia, el número máximo de usuarios y el Hardware ID autorizado, firmado criptográficamente con Ed25519.
+
+- "Equipo": el equipo de cómputo con sistema Windows en el que se instala y ejecuta el Software.
+
+- "Hardware ID": identificador legible de dieciséis caracteres derivado de forma determinista de la información de hardware del Equipo, como el UUID de la placa base y el número de serie del disco del sistema, mediante un resumen SHA-256.
+
+- "Datos": la información que el Licenciatario o sus usuarios capturan en el Software, incluyendo datos de clientes, mascotas, historiales clínicos, citas, inventario, ventas y respaldos.
+
+2. OTORGAMIENTO DE LA LICENCIA
+
+Sujeto a la aceptación y al cumplimiento de este Contrato, el Licenciante otorga al Licenciatario una licencia personal, limitada, no exclusiva, no transferible, no sublicenciable y revocable para instalar y usar una copia del Software en un solo Equipo, identificado por el Hardware ID autorizado, exclusivamente para la operación interna de su clínica o negocio.
+
+La Licencia tiene la vigencia indicada en ella: hasta la fecha de expiración señalada, válida durante todo ese día, o de forma perpetua cuando así se indique. El número de usuarios activos no podrá exceder el máximo de usuarios establecido en la Licencia. La activación y verificación se realizan localmente, sin conexión a Internet, mediante la validación de la firma Ed25519 de la Licencia y de su vinculación con el Hardware ID.
+
+El Licenciatario no adquiere ningún derecho de propiedad sobre el Software. Todos los derechos no expresamente otorgados quedan reservados al Licenciante y a sus licenciantes.
+
+3. RESTRICCIONES
+
+El Licenciatario se obliga a no realizar, ni permitir que un tercero realice, lo siguiente:
+
+a) Copiar, vender, rentar, arrendar, prestar, distribuir, publicar, sublicenciar, transferir o poner a disposición el Software o la Licencia, salvo la realización de copias de respaldo para uso propio.
+
+b) Instalar o usar el Software en más de un Equipo o compartir una misma Licencia entre Equipos, usuarios o instalaciones no autorizadas.
+
+c) Realizar ingeniería inversa, descompilar, desensamblar, descifrar o intentar derivar el código fuente, salvo en la medida en que la legislación aplicable lo permita de forma irrenunciable.
+
+d) Modificar, traducir, adaptar, crear obras derivadas o alterar el Software, sus avisos de propiedad intelectual o sus componentes de terceros.
+
+e) Eludir, deshabilitar, alterar o falsificar la Licencia, el Hardware ID, la firma criptográfica, la fecha de expiración, el límite de usuarios o cualquier medida técnica o de seguridad del Software.
+
+f) Utilizar el Software para desarrollar productos o servicios competidores, para actividades ilícitas, para introducir código malicioso o para vulnerar derechos de terceros.
+
+g) Capturar o tratar datos personales sin contar con las autorizaciones y bases legales exigidas por la legislación aplicable.
+
+4. ACTIVACIÓN, HARDWARE ID Y VERIFICACIÓN
+
+La Licencia está vinculada al Equipo mediante el Hardware ID. Cambios en la placa base, en el disco del sistema u otros componentes pueden modificar el Hardware ID y requerir una nueva Licencia. Si el Software no puede obtener los componentes necesarios para calcular el Hardware ID, la activación no podrá completarse.
+
+La verificación es offline y toma como referencia la fecha configurada en el sistema operativo del Equipo. El Licenciatario se obliga a no manipular el reloj del sistema para prolongar indebidamente la vigencia de la Licencia. Los intentos de activación inválidos no reemplazan una Licencia válida existente. El Software puede conservar disponibles las consultas de lectura, el inicio de sesión, la salud del servicio y la propia activación aun cuando la Licencia no esté activa o haya expirado.
+
+5. COMPONENTES DE TERCEROS
+
+El Software incorpora componentes de terceros sujetos a sus propias licencias, entre ellos Chart.js bajo licencia MIT (cuyo texto se encuentra en libs/CHARTJS_LICENSE.md), Electron, PyInstaller, FastAPI, Uvicorn y SQLAlchemy. En caso de conflicto, los términos de la licencia del componente de terceros prevalecerán respecto de dicho componente. El Software no carga recursos desde redes de distribución de contenido.
+
+6. DATOS, PRIVACIDAD Y RESPALDOS
+
+El Software opera de forma local. El Licenciante no recopila, recibe, aloja ni transmite los Datos del Licenciatario. El Licenciatario es el responsable del tratamiento de los datos personales que capture y debe cumplir con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP), el Aviso de Privacidad aplicable y demás normativa que resulte obligatoria.
+
+El Licenciatario es responsable de realizar y proteger sus respaldos, así como de verificar periódicamente que pueden restaurarse. La desinstalación del Software no elimina automáticamente los Datos almacenados en %LOCALAPPDATA%\VetSys\Data. El Licenciante no responde por la pérdida de Datos derivada de fallas de hardware, del sistema operativo, de la falta de respaldos o de un uso indebido del Software.
+
+VetSys es una herramienta de gestión administrativa y clínica; no es un dispositivo médico ni sustituye el juicio profesional del médico veterinario ni de otro personal de salud. Las decisiones clínicas, diagnósticos, tratamientos y prescripciones son responsabilidad del personal facultado de la clínica.
+
+7. SOPORTE, ACTUALIZACIONES Y SERVICIOS
+
+Salvo que se haya pactado por escrito un servicio de soporte o mantenimiento, el Licenciante no está obligado a proporcionar soporte, actualizaciones, correcciones o nuevos componentes. Las actualizaciones que llegaran a proporcionarse se regirán por este Contrato o por los términos que se acompañen, y podrán agregar, modificar o retirar funcionalidades.
+
+8. PROPIEDAD INTELECTUAL
+
+El Software, su código fuente y objeto, arquitectura, interfaz, textos, logotipos, documentación, mecanismos de licenciamiento y demás elementos son propiedad del Licenciante o de sus respectivos titulares y están protegidos por la legislación mexicana e internacional de propiedad intelectual. Este Contrato no transfiere al Licenciatario derecho alguno distinto del derecho limitado de uso descrito en la cláusula 2.
+
+9. VIGENCIA Y TERMINACIÓN
+
+Este Contrato entra en vigor con su aceptación y permanece vigente hasta la expiración de la Licencia o su terminación. El Licenciante podrá darlo por terminado de pleno derecho, sin necesidad de declaración judicial, en caso de incumplimiento del Licenciatario, uso no autorizado o vencimiento de la Licencia.
+
+Al terminar, el Licenciatario deberá cesar el uso del Software y eliminarlo de sus equipos, sin perjuicio de conservar los Datos y respaldos que sean de su propiedad y de cumplir sus obligaciones legales de conservación. Las cláusulas relativas a restricciones, propiedad intelectual, privacidad, garantías, responsabilidad y ley aplicable subsistirán a la terminación.
+
+10. GARANTÍAS Y EXCLUSIONES
+
+En la máxima medida permitida por la legislación aplicable, el Software se proporciona "tal cual" y "según disponibilidad", sin garantías expresas o implícitas de comerciabilidad, idoneidad para un fin particular, exactitud, ausencia de errores, interrupción o no infracción. El Licenciante no garantiza que el Software satisfaga necesidades específicas ni que opere sin interrupciones o errores.
+
+Lo anterior no excluye ni limita los derechos irrenunciables que la Ley Federal de Protección al Consumidor u otras leyes mexicanas reconozcan al Licenciatario cuando este tenga el carácter de consumidor.
+
+11. LIMITACIÓN DE RESPONSABILIDAD
+
+En la máxima medida permitida por la legislación aplicable, el Licenciante no será responsable por daños indirectos, incidentales, especiales, consecuenciales, punitivos, pérdida de utilidades, pérdida de negocio o interrupción de la operación, ni por la pérdida, alteración o divulgación de Datos derivada de causas ajenas a su control.
+
+La responsabilidad total y agregada del Licenciante por cualquier reclamación relacionada con el Software o este Contrato se limitará al monto efectivamente pagado por el Licenciatario por la Licencia dentro de los doce meses anteriores al evento que la origine. Esta limitación no aplica en caso de dolo, culpa grave o cualquier supuesto en que la ley prohíba su exclusión o limitación.
+
+12. OBLIGACIONES Y RESPONSABILIDAD DEL LICENCIATARIO
+
+El Licenciatario se obliga a usar el Software conforme a la ley, mantener la confidencialidad de sus credenciales, administrar los roles de sus usuarios, verificar la información que captura y cumplir las obligaciones aplicables en materia de ejercicio veterinario, protección de datos personales, fiscal y comercial. Asimismo, deberá mantener al Licenciante indemne de reclamaciones de terceros que se deriven de un uso del Software contrario a este Contrato o a la legislación aplicable, en la medida permitida por la ley.
+
+13. LEY APLICABLE Y JURISDICCIÓN
+
+Este Contrato se rige por las leyes de los Estados Unidos Mexicanos. Para la interpretación y cumplimiento del Contrato, las partes se someten a los tribunales competentes de la Ciudad de México, salvo que la legislación aplicable disponga otra jurisdicción, sin perjuicio de los derechos que correspondan al Licenciatario en materia de protección al consumidor.
+
+14. DISPOSICIONES GENERALES
+
+Este Contrato constituye el acuerdo completo entre las partes respecto del uso del Software y sustituye cualquier entendimiento previo sobre el mismo tema. Si alguna disposición resulta inválida o inexigible, las demás conservarán su validez. La falta de ejercicio de un derecho no constituye renuncia al mismo. El Licenciatario no podrá ceder el Contrato sin el consentimiento previo y por escrito del Licenciante. Las notificaciones se realizarán a los medios de contacto que cada parte haya proporcionado. La versión en idioma español prevalece sobre cualquier traducción.
+
+15. ACEPTACIÓN
+
+Al marcar la casilla de aceptación durante la instalación, pulsar el botón de aceptación, instalar, activar o utilizar el Software, el Licenciatario manifiesta haber leído, comprendido y aceptado íntegramente este Contrato. Si no está de acuerdo, deberá cancelar la instalación y abstenerse de usar el Software.
+
+Para consultar el Aviso de Privacidad Integral y la versión completa de este Contrato, abre legal.html dentro de VetSys. Ambos documentos están disponibles sin conexión a Internet.
+
+© 2026 VetSys. Todos los derechos reservados.

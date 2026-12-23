@@ -239,7 +239,7 @@ window.cerrarModalReceta = function() {
     if (idPacienteActual) {
         window.location.href = `historial.html?id=${idPacienteActual}`;
     } else {
-        window.location.href = 'expedientes.html?v=20261210-fase2';
+        window.location.href = 'expedientes.html?v=20261216-fase6';
     }
 };
 

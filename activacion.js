@@ -2,7 +2,7 @@
 // VETSYS - ACTIVACIÓN DE LICENCIA OFFLINE
 // ==========================================================================
 
-const VERSION_FASE5 = '?v=20261215-fase5';
+const VERSION_ASSETS = '?v=20261216-fase6';
 
 const ETIQUETAS_LICENCIA = {
     activa: 'Licencia activa',
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
             archivoNombre.textContent = 'Ningún archivo seleccionado';
             if (estado && estado.activa) {
                 setTimeout(() => {
-                    window.location.href = `login.html${VERSION_FASE5}`;
+                    window.location.href = `login.html${VERSION_ASSETS}`;
                 }, 2200);
             }
         } catch (error) {

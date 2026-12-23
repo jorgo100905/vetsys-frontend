@@ -1,7 +1,7 @@
 VetSys - Sistema de Gestion Veterinaria
-Entrega de codigo y aplicacion - Fase 5
-Actualizacion: 15 de diciembre de 2026
-Version de assets: 20261215-fase5
+Entrega de codigo y aplicacion - Fase 6 (version final de distribucion)
+Actualizacion: 16 de diciembre de 2026
+Version de assets: 20261216-fase6
 
 CONTENIDO
 ---------
@@ -10,7 +10,10 @@ CONTENIDO
 - Servidor PyInstaller: vetsys-backend/run_server.py y vetsys-server.spec.
 - Frontend HTML/CSS/JavaScript en la raiz del proyecto.
 - Backend FastAPI y SQLAlchemy en vetsys-backend/.
-- Chart.js local en libs/chart.umd.min.js (incluye licencia).
+- Chart.js 4.6.3 local en libs/chart.umd.min.js (incluye licencia MIT y mapa).
+- Documentacion legal offline: legal.html, legal.css y legal.js (Aviso de
+  Privacidad Integral LFPDPPP y Contrato de Licencia de Usuario Final).
+- EULA.txt en la raiz: texto de aceptacion obligatoria del instalador NSIS.
 - README.md con instalacion, arquitectura, roles, seguridad y respaldos.
 - Scripts de respaldo: respaldar_db.py y programar_respaldo.ps1.
 - Asistente de primera ejecucion: setup.html / setup.js.
@@ -18,8 +21,8 @@ CONTENIDO
 - Licenciamiento backend: vetsys-backend/licencia.py y vetsys-backend/main.py.
 - Herramienta del desarrollador: licencias-dev/generar_licencia.py (NO se
   incluye en el instalador ni en el paquete cliente).
-- Verificacion de la fase: VERIFICACION_FASE5_2026-12-15.txt.
-- Documentacion tecnica y manual de usuario en el ZIP de documentacion.
+- Verificacion de la fase: VERIFICACION_FASE6_2026-12-16.txt.
+- Documentacion tecnica, manual de usuario y complementos en el ZIP de documentacion.
 
 IMPORTANTE: esta entrega NO incluye vetsys.db, .vetsys_secret, vetsys.lic ni
 ninguna llave privada. La base y el secreto se crean en la computadora del
@@ -44,7 +47,8 @@ Desarrollo y compilacion:
 
 INSTALACION PARA EL USUARIO FINAL
 ---------------------------------
-1. Ejecuta VetSys-Setup-1.0.0.exe.
+1. Ejecuta VetSys-Setup-1.0.0.exe. El asistente muestra el Contrato de Licencia
+   de Usuario Final (EULA.txt) y exige aceptarlo para continuar.
 2. Elige la carpeta de instalacion. El instalador crea accesos directos en el
    escritorio y en el menu Inicio.
 3. Abre VetSys. Electron reserva un puerto libre, inicia el servidor local,
@@ -54,8 +58,12 @@ INSTALACION PARA EL USUARIO FINAL
    proveedor el archivo vetsys.lic y cargalo o pega su JSON/Base64. Al activar,
    vuelve al inicio de sesion y se habilitan las escrituras.
 5. La primera vez, el login redirige al asistente de configuracion inicial.
-6. Al cerrar la ventana, el servidor se detiene. El puerto cambia en el
-   siguiente arranque.
+6. Al cerrar la ventana, Electron ejecuta taskkill /pid <PID> /T /F sobre el
+   lanzador y el servidor real, limpia el runtime y finaliza sin dejar procesos
+   en segundo plano. El puerto cambia en el siguiente arranque.
+7. El Aviso de Privacidad y el EULA estan disponibles sin Internet en
+   legal.html; los enlaces discretos estan en el pie de login.html y
+   config.html.
 
 El instalador no esta firmado digitalmente. Windows puede mostrar SmartScreen;
 usa "Mas informacion > Ejecutar de todas formas" solo si el archivo proviene de
@@ -130,10 +138,41 @@ ARQUITECTURA DE ESCRITORIO
   ademas de localhost/127.0.0.1 en cualquier puerto.
 - Electron define VETSYS_DATA_DIR, VETSYS_DB_PATH, VETSYS_SECRET_FILE y
   VETSYS_BACKUP_DIR bajo %LOCALAPPDATA%\VetSys\Data.
-- Al cerrar, Electron lee el PID real de server-runtime.json y termina el
-  proceso. Esto cubre el lanzador one-file de PyInstaller, que puede dejar vivo
-  un proceso hijo. Un segundo intento de cierre espera a que termine el
-  taskkill antes de salir.
+- El cierre es idempotente: la ventana principal, before-quit y will-quit
+  comparten la misma limpieza; Electron ejecuta taskkill /pid <PID> /T /F
+  sobre el lanzador y el PID real de server-runtime.json, limpia el runtime y
+  sale con app.exit(). No deja vetsys-server.exe en segundo plano.
+
+FASE 6 (VERSION FINAL DE DISTRIBUCION)
+--------------------------------------
+- Operacion 100% offline: sin CDN, fuentes remotas ni recursos de Internet.
+- Chart.js actualizado a 4.6.3 local en libs/chart.umd.min.js, con
+  libs/chart.umd.min.js.map y libs/CHARTJS_LICENSE.md (MIT). reportes.html
+  carga el activo local con ?v=20261216-fase6.
+- Documentacion legal en legal.html, legal.css y legal.js, con dos pestanas
+  accesibles (ARIA, teclado y #privacidad/#eula):
+  * Aviso de Privacidad Integral adaptado a clinicas veterinarias y al
+    almacenamiento local, conforme a la LFPDPPP vigente en Mexico (2025):
+    responsable, datos tratados, finalidades, consentimiento, conservacion,
+    seguridad, derechos ARCO, autoridad competente y cambios.
+  * Contrato de Licencia de Usuario Final (EULA): licencia por equipo con
+    Hardware ID y firma Ed25519, restricciones, activacion, componentes de
+    terceros, datos y respaldos, soporte, propiedad intelectual, vigencia,
+    garantias, responsabilidad, ley mexicana y aceptacion.
+- Enlaces discretos a legal.html en el pie de login.html y config.html, con
+  estilos en login.css y config.css. El enlace Volver regresa a la pantalla
+  anterior cuando hay navegacion local y usa login.html como respaldo.
+- EULA.txt en la raiz (UTF-8 con BOM) y package.json -> build.nsis.license:
+  "EULA.txt". El instalador muestra la pagina de aceptacion obligatoria; no se
+  puede continuar sin aceptar.
+- Limpieza de procesos reforzada en electron-main.js: cierre de la ventana
+  principal + before-quit + will-quit con logica idempotente, taskkill
+  /pid <PID> /T /F sobre lanzador y servidor hijo, limpieza de
+  server-runtime.json y salida mediante app.exit().
+- Todos los activos y redirecciones usan ?v=20261216-fase6; el producto y el
+  instalador conservan la version 1.0.0.
+- No se modifico el backend, el esquema SQLite, la licencia Ed25519, los
+  respaldos, el RBAC ni el flujo de activacion. La base real no se toco.
 
 LICENCIAMIENTO OFFLINE (FASE 5)
 -------------------------------
@@ -307,6 +346,23 @@ Al terminar, todas las sesiones se invalidan y debes iniciar sesion de nuevo.
 
 VERIFICACION
 ------------
+La Fase 6 se valido sin modificar la base real:
+- Frontend: sin referencias externas (CDN, fuentes, @import); todos los
+  recursos locales existen y todas las consultas de version son
+  20261216-fase6; HTML/CSS/JS separados y sintaxis JavaScript valida.
+- Chart.js 4.6.3 cargado y renderizado en reportes.html (graficas doughnut y
+  bar) sin peticiones externas ni errores de consola.
+- legal.html: dos pestanas accesibles, cambio por clic y teclado (flechas,
+  Inicio/Fin), hash #privacidad/#eula, sin desbordamiento horizontal; enlaces
+  visibles en login y config.
+- Instalador NSIS: builder-debug.yml confirma MUI_PAGE_LICENSE con EULA.txt;
+  instalacion y desinstalacion silenciosas correctas; app.asar identico al
+  build y sin llaves, .lic, bases ni codigo del backend.
+- Cierre de Electron: prueba de humo empaquetada correcta; cierre real de la
+  ventana principal registro "Ventana principal cerrada", taskkill /pid ... /T
+  /F de ambos PID, runtime eliminado, salida 0 y cero procesos vetsys-server.
+- Base real y respaldos existentes: no fueron alterados por las pruebas.
+
 La Fase 5 se valido sin modificar la base real:
 - backend fuente: 29/29 comprobaciones (estado inactivo, HTTP 402 en escrituras
   y setup, exenciones de login/health/licencia, activacion JSON/Base64/multipart,
@@ -369,7 +425,7 @@ DOCUMENTACION
 El README.md de la raiz describe la instalacion, la arquitectura de Electron,
 la compilacion, la migracion, los respaldos, el licenciamiento y los cambios.
 Los manuales tecnico y de usuario se entregan por separado en el ZIP de
-documentacion de la Fase 5, que incluye el complemento de licenciamiento
-offline (Actualizacion_Fase5_VetSys.docx/.pdf). La captura de configuracion
-puede mostrar la version previa; el texto describe la tarjeta de respaldos y
-restauracion.
+documentacion de la Fase 6 (Documentacion-VetSys-2026-12-16.zip), que incluye
+el complemento de la Fase 6 (Actualizacion_Fase6_VetSys.docx/.pdf) con la
+operacion offline, legal.html, EULA.txt, Chart.js 4.6.3 y el cierre limpio de
+Electron, ademas de los complementos de Fases 3, 4 y 5.

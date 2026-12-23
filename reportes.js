@@ -91,7 +91,7 @@ function cabecerasAutenticadas() {
 function irALogin() {
     localStorage.removeItem('vetsys_usuario');
     localStorage.removeItem('vetsys_token');
-    window.location.href = 'login.html?v=20261210-fase2';
+    window.location.href = 'login.html?v=20261216-fase6';
 }
 
 function obtenerNombreDescarga(respuesta, predeterminado) {

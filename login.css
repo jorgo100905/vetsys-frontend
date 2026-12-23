@@ -50,3 +50,27 @@ body.login-page {
     margin-bottom: 1rem;
     display: none;
 }
+
+.login-legal-footer {
+    margin-top: 1.35rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.login-legal-footer a {
+    color: #718096;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.login-legal-footer a:hover {
+    color: #2b6cb0;
+    text-decoration: underline;
+}
+
+.login-legal-footer a:focus-visible {
+    outline: 2px solid #63b3ed;
+    outline-offset: 3px;
+    border-radius: 3px;
+}

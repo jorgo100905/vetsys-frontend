@@ -169,7 +169,7 @@ function cabecerasAutenticadas() {
 function irALogin() {
     localStorage.removeItem('vetsys_usuario');
     localStorage.removeItem('vetsys_token');
-    window.location.href = 'login.html?v=20261210-fase2';
+    window.location.href = 'login.html?v=20261216-fase6';
 }
 
 function notificar(mensaje, tipo) {
@@ -334,7 +334,7 @@ async function restaurarRespaldo() {
         );
         localStorage.removeItem('vetsys_usuario');
         localStorage.removeItem('vetsys_token');
-        window.location.href = 'login.html?v=20261210-fase2';
+        window.location.href = 'login.html?v=20261216-fase6';
     } catch (error) {
         console.error('Error al restaurar el respaldo:', error);
         mostrarEstadoRespaldo(error.message || 'No se pudo restaurar la base de datos', 'error');

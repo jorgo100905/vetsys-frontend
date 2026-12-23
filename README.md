@@ -6,12 +6,13 @@ Aplicación de escritorio y web para administrar una clínica veterinaria: exped
 - **Frontend:** HTML5, CSS3 y JavaScript vanilla.
 - **Backend:** Python + FastAPI.
 - **Base de datos:** SQLite + SQLAlchemy (WAL e índices).
-- **Gráficas:** Chart.js local en `libs/`, sin depender de internet.
+- **Gráficas:** Chart.js 4.6.3 local en `libs/`, con mapa de origen y licencia MIT, sin depender de internet.
 - **Seguridad:** Argon2id, JWT con expiración, RBAC, auditoría y límite de intentos.
 - **Licenciamiento:** offline con Ed25519, vinculado al Hardware ID del equipo y activable en `activacion.html`.
+- **Legal:** Aviso de Privacidad Integral (LFPDPPP) y EULA en `legal.html`, disponibles sin conexión; el instalador exige aceptar `EULA.txt`.
 - **Datos:** SQLite en `%LOCALAPPDATA%\VetSys\Data` en Windows.
 
-> Versión de código: `20261215-fase5` — Fase 5 (15 de diciembre de 2026).
+> Versión de código: `20261216-fase6` — Fase 6 (16 de diciembre de 2026).
 
 ---
 
@@ -39,7 +40,7 @@ Aplicación de escritorio y web para administrar una clínica veterinaria: exped
 
 ### Aplicación de escritorio (recomendado)
 
-1. Ejecuta `VetSys-Setup-1.0.0.exe`.
+1. Ejecuta `VetSys-Setup-1.0.0.exe`. El asistente muestra el Contrato de Licencia de Usuario Final (`EULA.txt`); debes aceptarlo para continuar.
 2. El instalador es por usuario, no requiere administrador y permite cambiar la
    carpeta de instalación. Crea un acceso directo en el escritorio y otro en el
    menú Inicio.
@@ -52,8 +53,12 @@ Aplicación de escritorio y web para administrar una clínica veterinaria: exped
    activarse, VetSys habilita las operaciones de escritura y vuelve al login.
    Sin licencia activa o con la licencia expirada, las escrituras responden
    HTTP 402; la consulta de estado, el login y la salud siguen disponibles.
-5. Al cerrar la ventana, Electron detiene el servidor y limpia el archivo de
-   estado. El puerto se elige de nuevo en cada arranque.
+5. Al cerrar la ventana, Electron detiene el lanzador y el servidor hijo con
+   `taskkill /pid <PID> /T /F`, limpia el archivo de estado y finaliza sin dejar
+   procesos en segundo plano. El puerto se elige de nuevo en cada arranque.
+6. El Aviso de Privacidad y el EULA están disponibles sin conexión en
+   `legal.html`; los enlaces discretos están en el pie de `login.html` y de
+   `config.html`.
 
 Todos los datos de la aplicación se guardan en:
 
@@ -190,7 +195,7 @@ Si necesitas apuntar a otra dirección de API, define `window.VETSYS_API_URL` an
    python respaldar_db.py
    ```
 
-2. Sustituye el código por la versión Fase 5 e inicia el backend.
+2. Sustituye el código por la versión Fase 6 e inicia el backend.
 3. Al arrancar, la migración automática:
    - agrega `mascotas.activo` con valor inicial `1`;
    - convierte `productos.precio`, `productos.precioCompra` y
@@ -204,13 +209,15 @@ crearon respaldos previos en la carpeta
 `%LOCALAPPDATA%\VetSys\Data\respaldos` antes de cada fase. Si vienes de una fase
 anterior, puedes descargar un respaldo desde **Configuración > Respaldos y
 Restauración** antes de actualizar; no hay cambios destructivos de esquema en
-Fase 5.
+Fase 6 (ni en Fase 5, que solo agregó la validación de licencia).
 
 Para la aplicación de escritorio, instala la nueva versión sobre la anterior.
 No es necesario desinstalar ni borrar `%LOCALAPPDATA%\VetSys\Data`: la base, el
 secreto, los respaldos y la configuración se conservan. La Fase 5 agrega
 `vetsys.lic`; si aún no existe, la app pedirá activarla con el Hardware ID del
-equipo antes de permitir escrituras.
+equipo antes de permitir escrituras. La Fase 6 actualiza activos locales
+(Chart.js 4.6.3), agrega la documentación legal y endurece el cierre de
+Electron sin cambiar el formato de la licencia ni el backend.
 
 ---
 
@@ -236,7 +243,43 @@ Para reiniciar la base desde cero en desarrollo:
 
 ---
 
-## 4. Novedades de la Fase 5
+## 4. Novedades de la Fase 6
+
+- **Operación 100% offline:** todas las páginas cargan sus estilos y scripts
+  desde la carpeta local. No hay CDN, fuentes remotas, `@import` externos ni
+  peticiones a Internet; `legal.html` también funciona sin conexión.
+- **Chart.js 4.6.3 local:** `libs/chart.umd.min.js` se actualizó a la versión
+  estable 4.6.3 con su mapa de origen (`libs/chart.umd.min.js.map`) y licencia
+  MIT (`libs/CHARTJS_LICENSE.md`). `reportes.html` lo carga localmente con la
+  consulta de caché `?v=20261216-fase6`.
+- **Aviso de Privacidad Integral (LFPDPPP):** `legal.html`, `legal.css` y
+  `legal.js` ofrecen dos pestañas accesibles (teclado, ARIA y enlace directo
+  por `#privacidad`/`#eula`). El aviso está adaptado a clínicas veterinarias y
+  al almacenamiento local en `%LOCALAPPDATA%\VetSys\Data`, conforme a la
+  LFPDPPP vigente en México (2025), con derechos ARCO, medidas de seguridad,
+  conservación, transferencias y autoridad competente.
+- **Contrato de Licencia de Usuario Final (EULA):** la segunda pestaña contiene
+  el contrato completo (licencia por equipo con Hardware ID, firma Ed25519,
+  restricciones, datos y respaldos, garantías, responsabilidad, ley mexicana y
+  aceptación). El mismo contrato se entrega en `EULA.txt` en la raíz.
+- **Aceptación obligatoria en el instalador:** `package.json` declara
+  `nsis.license: "EULA.txt"`. El instalador NSIS muestra el texto del EULA como
+  página de aceptación obligatoria antes de instalar; `EULA.txt` se guarda en
+  UTF-8 con BOM para conservar acentos en el asistente.
+- **Enlaces discretos:** `login.html` y `config.html` incluyen un enlace de pie
+  a `legal.html` con estilos en `login.css` y `config.css`; el botón «Volver»
+  regresa a la pantalla anterior cuando existe navegación local.
+- **Cierre limpio reforzado:** `electron-main.js` comparte una limpieza
+  idempotente entre el cierre de la ventana principal, `before-quit` y
+  `will-quit`. En Windows ejecuta `taskkill /pid <PID> /T /F` sobre el lanzador
+  y el PID real del servidor leído de `server-runtime.json`, elimina el runtime
+  y sale con `app.exit()` sin dejar `vetsys-server.exe` huérfano.
+- **Versionado de activos:** todas las páginas y redirecciones usan
+  `?v=20261216-fase6`; el producto y el instalador conservan la versión 1.0.0.
+- **Compatibilidad conservada:** no se modificó el backend, el esquema SQLite,
+  la licencia Ed25519, los respaldos, el RBAC ni el flujo de activación.
+
+### Fase 5 (resumen)
 
 - **Licenciamiento offline Ed25519:** al iniciar, el backend valida
   `%LOCALAPPDATA%\VetSys\Data\vetsys.lic` (o `VETSYS_LICENSE_FILE`) y registra
@@ -433,7 +476,7 @@ La autorización se valida en el backend y el frontend oculta los módulos no pe
 - CORS restringido: acepta `null`/`file://` de Electron y `127.0.0.1`/`localhost` en cualquier puerto; los demás orígenes deben configurarse explícitamente.
 - El servidor de escritorio escucha solo en `127.0.0.1`; Electron usa `contextIsolation: true`, `nodeIntegration: false` y un `preload.js` mínimo que solo expone la URL de la API.
 - Electron elige un puerto libre, exige ese puerto con `--strict-port` y espera el health check antes de mostrar la ventana.
-- Al cerrar, Electron termina el PID real del servidor y limpia `server-runtime.json`; no deja procesos huérfanos.
+- Al cerrar, Electron ejecuta `taskkill /pid <PID> /T /F` sobre el lanzador y el servidor real, limpia `server-runtime.json` y no deja procesos huérfanos; la limpieza es idempotente entre el cierre de la ventana principal, `before-quit` y `will-quit`, y finaliza con `app.exit()`.
 - Validación de ventas en el servidor: precios, total y stock se calculan en el backend con `Decimal`; el cliente no puede alterarlos.
 - Importes persistidos como `NUMERIC(10, 2)` y redondeados con `ROUND_HALF_UP`; se rechazan valores negativos, infinitos o fuera del máximo permitido.
 - Baja lógica de expedientes: las consultas de listados, búsqueda, POS y creación de citas/consultas excluyen `mascotas.activo = 0`; el historial no se elimina.
@@ -473,7 +516,7 @@ La autorización se valida en el backend y el frontend oculta los módulos no pe
 - Listados paginados: `GET /api/expedientes?skip=0&limit=50`, `GET /api/ventas?...` y `GET /api/consultas?...`.
 - Ventas, consultas y reportes aceptan `fecha_inicio`/`fecha_fin` (y los alias `fechaInicio`/`fechaFin`); el resumen y la exportación usan los mismos parámetros y la agregación se hace en el servidor.
 - `GET /api/reportes/exportar` entrega un CSV UTF-8 con BOM, separador `;` y detalle de ventas, listo para abrir en Excel.
-- Chart.js se sirve desde `libs/chart.umd.min.js`; las gráficas funcionan sin internet.
+- Chart.js 4.6.3 se sirve desde `libs/chart.umd.min.js` (con su mapa y licencia MIT); las gráficas funcionan sin internet.
 - Respaldo y restauración desde **Configuración > Respaldos y Restauración** (solo `ADMIN`):
   descarga un `.db` consistente o restaura un archivo validado. La restauración
   crea un respaldo de seguridad, reemplaza la base y cierra todas las sesiones.
@@ -512,13 +555,17 @@ Programacion web/
 ├── activacion.html          # Pantalla de activación de licencia
 ├── activacion.css           # Estilos de la activación
 ├── activacion.js            # Estado, Hardware ID, carga y pegado de licencia
+├── legal.html               # Aviso de Privacidad Integral y EULA (dos pestañas)
+├── legal.css                # Estilos de la documentación legal
+├── legal.js                 # Pestañas accesibles y navegación de regreso
+├── EULA.txt                 # EULA en texto plano para la página del instalador NSIS
 ├── auth.js                  # Guardia de sesión, interceptor HTTP 402 y roles
-├── electron-main.js         # Ciclo de vida de Electron y del servidor local
+├── electron-main.js         # Ciclo de vida de Electron, cierre y limpieza del backend
 ├── preload.js               # Expone solo la URL de la API al renderer
 ├── package.json             # Dependencias y configuración de electron-builder/NSIS
 ├── build/                   # Iconos .ico/.png del instalador y de la ventana
 ├── dist/                    # Instalador generado (no se versiona)
-├── libs/                    # Chart.js local y su licencia
+├── libs/                    # Chart.js 4.6.3 local, mapa de origen y licencia MIT
 ├── licencias-dev/           # Uso exclusivo del desarrollador (fuera del instalador)
 │   ├── generar_licencia.py  # CLI para crear llaves y firmar vetsys.lic
 │   ├── README.md            # Procedimiento de emisión y rotación
@@ -542,13 +589,14 @@ Programacion web/
 
 ## 10. Notas de entrega
 
-- El módulo de reportes usa Chart.js local; las gráficas funcionan sin internet.
+- El módulo de reportes usa Chart.js 4.6.3 local (`libs/chart.umd.min.js`); las gráficas funcionan sin internet y ninguna página depende de CDN.
 - En desarrollo, la base se genera en `%LOCALAPPDATA%\VetSys\Data\vetsys.db`; no se versiona en Git.
 - Para una entrega comercial, no incluyas `vetsys.db` ni `.vetsys_secret`: el instalador los crea en la máquina del cliente.
 - El instalador final es `dist\VetSys-Setup-1.0.0.exe`. No incluyas `node_modules`, `dist\win-unpacked` ni la carpeta `vetsys-backend\build` en el código fuente entregado.
 - En modo web, verifica que el puerto `8000` esté libre y que el backend esté encendido. La app de escritorio elige un puerto libre automáticamente.
 - El respaldo automático no se activa solo: ejecuta `programar_respaldo.ps1` una vez en la computadora de la clínica.
-- La verificación detallada de esta fase está en `VERIFICACION_FASE5_2026-12-15.txt` (y la de Fase 4 en `VERIFICACION_FASE4_2026-12-14.txt`).
+- La verificación detallada de esta fase está en `VERIFICACION_FASE6_2026-12-16.txt` (y la de Fase 5 en `VERIFICACION_FASE5_2026-12-15.txt`).
+- La documentación legal (Aviso de Privacidad y EULA) está en `legal.html`; el instalador exige aceptar `EULA.txt`. El Responsable debe mantener actualizados sus datos de contacto en Configuración y revisar el aviso conforme a su operación real.
 - El SHA-256 del instalador y del servidor se publican en la entrega y en `HASHES_ENTREGA.txt`.
 - `python-multipart` debe estar instalado para que funcione la restauración de archivos.
 - Para el licenciamiento, `cryptography` debe estar instalada (ya incluida en `requirements.txt` y `requirements-desktop.txt`). Nunca incluyas `licencias-dev/llaves/private_key.pem` ni archivos `*.lic` en un ZIP o instalador de cliente.

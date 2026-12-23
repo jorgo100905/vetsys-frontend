@@ -14,6 +14,7 @@ let procesoBackend = null;
 let puertoBackend = null;
 let pidServidorReal = null;
 let cerrando = false;
+let cierreIniciado = false;
 let rutaLogBackend = null;
 
 function rutaDataUsuario() {
@@ -235,6 +236,10 @@ function crearVentana(puerto, visible = true) {
   ventana.on('closed', () => {
     if (ventanaPrincipal === ventana) {
       ventanaPrincipal = null;
+      registrar('Ventana principal cerrada');
+      if (!SMOKE_TEST) {
+        app.quit();
+      }
     }
   });
 
@@ -317,18 +322,18 @@ function terminarProceso(pid) {
       return;
     }
     if (process.platform === 'win32') {
-      registrar(`Solicitando cierre de PID ${pid}`);
+      registrar(`Ejecutando taskkill /pid ${pid} /T /F sobre vetsys-server.exe`);
       const killer = spawn(
         'taskkill',
         ['/pid', String(pid), '/T', '/F'],
         { windowsHide: true, stdio: 'ignore' }
       );
       killer.on('close', (codigo) => {
-        registrar(`taskkill PID ${pid} terminó con código ${codigo}`);
+        registrar(`taskkill /pid ${pid} /T /F terminó con código ${codigo}`);
         resolve();
       });
       killer.on('error', (error) => {
-        registrar(`taskkill PID ${pid} falló: ${error.message}`);
+        registrar(`taskkill /pid ${pid} /T /F falló: ${error.message}`);
         resolve();
       });
       return;
@@ -412,16 +417,27 @@ if (!bloqueoInstancia) {
     app.quit();
   });
 
-  app.on('before-quit', (evento) => {
-    registrar(`before-quit recibido (cerrando=${cerrando})`);
+  function iniciarCierre(evento, origen) {
+    registrar(`${origen} recibido (cerrando=${cerrando})`);
     // Mientras el backend se detiene, cualquier nuevo intento de cierre
     // debe esperar; solo app.exit() finaliza el proceso.
     evento.preventDefault();
-    if (cerrando) return;
+    if (cierreIniciado) return;
+    cierreIniciado = true;
     cerrando = true;
-    detenerBackend().finally(() => {
-      registrar('Cerrando Electron');
-      app.exit(process.exitCode || 0);
-    });
-  });
+    detenerBackend()
+      .catch((error) => {
+        registrar(`Error al detener el backend: ${error && error.message ? error.message : error}`);
+      })
+      .finally(() => {
+        registrar('Cerrando Electron');
+        app.exit(process.exitCode || 0);
+      });
+  }
+
+  // Al cerrar la ventana principal se dispara app.quit(); before-quit y
+  // will-quit comparten la misma limpieza idempotente para evitar que
+  // vetsys-server.exe quede huérfano en segundo plano.
+  app.on('before-quit', (evento) => iniciarCierre(evento, 'before-quit'));
+  app.on('will-quit', (evento) => iniciarCierre(evento, 'will-quit'));
 }

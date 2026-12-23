@@ -1,0 +1,188 @@
+VetSys - Verificacion de la Fase 6
+Distribucion final: operacion 100% offline, documentacion legal (LFPDPPP/EULA) y cierre limpio de Electron
+Fecha: 16 de diciembre de 2026
+Version de assets: 20261216-fase6
+Version de producto/instalador: 1.0.0
+
+ENTORNO DE PRUEBA
+-----------------
+- Windows 11 10.0.22000 (x64).
+- Node.js 26.15.0 (portatil), npm 11.21.3.
+- Electron 45.7.0.
+- electron-builder 26.18.0.
+- Python 3.13.7, PyInstaller 6.22.3.
+- Hardware ID del equipo de prueba: C8A9-FB40-8604-A6F6.
+- Las pruebas de aplicacion, backend e instalador usaron LOCALAPPDATA y
+  carpetas temporales aisladas; la base real de %LOCALAPPDATA%\VetSys\Data no
+  fue modificada.
+
+ARTEFACTOS FINALES
+------------------
+- dist\VetSys-Setup-1.0.0.exe (misma copia en la raiz de la entrega)
+  Tamano: 136.189.803 bytes
+  SHA-256: 32661E7776B0DF812B65A9903170328A01BA2D89E1509C4F35AD4D937D585F36
+  Firma Authenticode: NotSigned (no hay certificado de firma de codigo).
+
+- dist\win-unpacked\resources\app.asar (build de prueba)
+  Tamano: 1.656.225 bytes
+  SHA-256: 8E12FCF582DFF551019E0F585F676EA5CC46830AEDEC9BECF09D30B0FFAA138D
+
+- dist\win-unpacked\resources\vetsys-server.exe y
+  vetsys-backend\dist\vetsys-server.exe (sin cambios respecto a Fase 5)
+  Tamano: 25.362.646 bytes
+  SHA-256: FF6F15C1F11AAD0144D90FDF61074437FB4165806DE5CF3319FBF926A862BE90
+
+- libs\chart.umd.min.js (Chart.js 4.6.3, MIT)
+  Tamano: 222.343 bytes
+  SHA-256: AA7281A46B2BEE72D57D87F710FF7D4E085B6C44681B0EB79556DD2513C96EA8
+
+- libs\chart.umd.min.js.map
+  Tamano: 1.066.028 bytes
+  SHA-256: 25A50F612DEA63C73481A30EEDA2C98C3F80EEAFD4C31A8A0C99B2DC0679AC7A
+
+- libs\CHARTJS_LICENSE.md
+  Licencia MIT de Chart.js incluida en el paquete cliente.
+
+- EULA.txt (raiz, UTF-8 con BOM, texto plano para NSIS)
+  Tamano: 12.132 bytes
+  SHA-256: 094CEEED95E209E665F14029F0223B0EC0DC533C141E0B0E7FA2CCDC81816931
+
+- legal.html
+  Tamano: 32.145 bytes
+  SHA-256: 65CFF2FE02630494DFE5C83715F96C8F360BA8199D3378A8A5FE95640736432B
+
+- legal.css
+  Tamano: 6.933 bytes
+  SHA-256: B8699DAEEBE50890D0BEB26CE201762DE61CFAD42660D3F69E60394C66992973
+
+- legal.js
+  Tamano: 4.250 bytes
+  SHA-256: 3C82E6C39196B0E4625CC3E8CD30F7074B568B78EECE53E1B43AF62F6E979289
+
+OPERACION 100% OFFLINE
+----------------------
+- Auditoria de todos los .html, .css y .js de la raiz: sin src/href http(s),
+  sin @import externos, sin url(http...), sin fonts.googleapis, cdnjs, unpkg ni
+  jsdelivr.
+- Todas las referencias locales existen (HTML, CSS, JS, libs y mapa).
+- Chart.js 4.6.3 se carga desde libs/chart.umd.min.js con
+  ?v=20261216-fase6; reportes.html no contiene CDN.
+- Prueba real de reportes.html con backend temporal y licencia activa:
+  Chart.version = 4.6.3; graficas doughnut (chartMetodosPago) y bar
+  (chartCategorias) creadas y renderizadas (canvas 290x300); consola sin
+  errores ni advertencias.
+- Red de la prueba de interfaz: solo peticiones a 127.0.0.1:8140 (frontend
+  local) y localhost:8000 (API local); cero peticiones externas.
+- legal.html cargo unicamente legal.html, style.css, legal.css y legal.js
+  desde el servidor local.
+
+DOCUMENTACION LEGAL (LFPDPPP Y EULA)
+------------------------------------
+- legal.html, legal.css y legal.js mantienen la separacion estricta de
+  HTML, CSS y JavaScript; no tienen estilos ni scripts inline.
+- Pestanas con role=tablist/tab/tabpanel, aria-selected, aria-controls,
+  aria-labelledby, tabindex roving y soporte de teclado ArrowLeft/Right,
+  ArrowUp/Down, Home y End.
+- Prueba en navegador:
+  * Carga inicial: pestana Aviso de Privacidad activa, EULA oculta.
+  * Clic en EULA: EULA visible, privacidad oculta, hash #eula.
+  * ArrowLeft desde EULA: regresa a privacidad, foco y hash #privacidad.
+  * Sin desbordamiento horizontal (scrollWidth = clientWidth).
+- Aviso de Privacidad Integral: adaptado a clinicas veterinarias y al
+  almacenamiento local en %LOCALAPPDATA%\VetSys\Data; identifica al
+  Responsable (clinica), datos tratados, datos sensibles/patrimoniales,
+  finalidades primarias y secundarias, consentimiento, conservacion y no
+  transferencia, medidas de seguridad, derechos ARCO, menores, cookies y
+  operacion sin Internet, cambios y autoridad (Secretaria Anticorrupcion y
+  Buen Gobierno, LFPDPPP vigente de 2025 con referencia a la reforma).
+- EULA: 15 secciones, incluye licencia por equipo con Hardware ID y
+  verificacion Ed25519, restricciones, activacion offline, componentes de
+  terceros (Chart.js MIT), datos y respaldos, soporte, propiedad intelectual,
+  vigencia y terminacion, garantias, limitacion de responsabilidad,
+  obligaciones, ley mexicana y aceptacion.
+- Enlaces discretos verificados en login.html y config.html: texto "Aviso de
+  privacidad y terminos de uso", href legal.html?v=20261216-fase6, visibles,
+  sin desbordamiento horizontal y con estilos en login.css y config.css.
+- legal.js intercepta "Volver" con history.back() cuando hay navegacion
+  previa; si se abre directamente usa el enlace de respaldo a login.html.
+
+INSTALADOR Y ACEPTACION OBLIGATORIA DEL EULA
+--------------------------------------------
+- package.json declara build.nsis.license = "EULA.txt".
+- dist\builder-debug.yml confirma:
+  !insertmacro MUI_PAGE_LICENSE "...\EULA.txt"
+  dentro de licensePage, por lo que el asistente muestra el EULA antes de
+  instalar y exige aceptarlo (MUI_PAGE_LICENSE de NSIS).
+- EULA.txt termina en CRLF y comienza con BOM UTF-8 (EF BB BF), para que
+  NSIS Unicode muestre correctamente los acentos.
+- Prueba de instalacion silenciosa en carpeta temporal:
+  * INSTALL_EXIT = 0.
+  * VetSys.exe y Uninstall VetSys.exe presentes.
+  * app.asar instalado identico al build (SHA-256 8E12FC...).
+  * vetsys-server.exe instalado con SHA-256 FF6F15... (identico a Fase 5).
+  * Prueba de humo de la app instalada: ok, health 200, login visible, cierre
+    limpio y sin procesos restantes.
+  * Desinstalacion silenciosa: exit 0 y carpeta de instalacion eliminada.
+- Contenido de app.asar: 54 entradas; incluye legal.html/css/js y
+  libs/chart.umd.min.js.map; sin licencias-dev, private_key.pem, *.lic,
+  vetsys.db, .vetsys_secret, archivos .py del backend ni node_modules.
+
+CIERRE LIMPIO DE ELECTRON
+-------------------------
+- electron-main.js comparte una limpieza idempotente (bandera cierreIniciado
+  y promesa de detencion) entre:
+  * cierre de la ventana principal (evento closed -> app.quit);
+  * evento before-quit;
+  * evento will-quit.
+- Antes de finalizar ejecuta taskkill /pid <PID> /T /F en Windows sobre el
+  PID del lanzador y el PID real del servidor leido de server-runtime.json
+  (mas cualquier PID de procesoBackend/pidServidorReal), con ventana oculta.
+- Espera a que terminen los taskkill, limpia server-runtime.json y llama a
+  app.exit(process.exitCode || 0) para no quedar atrapado en los eventos de
+  cierre.
+- Prueba de humo empaquetada (dist\win-unpacked\VetSys.exe --smoke-test):
+  ok=true, healthStatus=200, hasLoginForm=true, exit 0; log con taskkill para
+  ambos PID y runtime eliminado; cero procesos vetsys-server al terminar.
+- Prueba de cierre real de la ventana principal (sin --smoke-test):
+  * Se inicio VetSys.exe empaquetado con LOCALAPPDATA temporal.
+  * Se espero "Backend listo" y la ventana "Activacion de Licencia - VetSys".
+  * Se envio CloseMainWindow() (cierre normal de ventana).
+  * Log: "Ventana principal cerrada" -> "before-quit recibido" ->
+    "Ejecutando taskkill /pid <lanzador> /T /F" y
+    "Ejecutando taskkill /pid <hijo> /T /F" -> "Backend detenido y runtime
+    limpio" -> "Cerrando Electron".
+  * Exit code 0; server-runtime.json ya no existe; cero procesos
+    vetsys-server o VetSys restantes.
+- Prueba de humo en desarrollo (electron . --smoke-test) tambien correcta.
+
+VALIDACION DE CODIGO Y CONSERVACION DE FASES ANTERIORES
+-------------------------------------------------------
+- node --check sobre todos los .js de la raiz: sin errores de sintaxis.
+- Todas las consultas de version de activos son 20261216-fase6 (0 referencias
+  a 20261210-fase2, 20261212-fase3 o 20261215-fase5).
+- app.asar contiene 54 entradas (antes 50): se agregaron legal.html,
+  legal.css, legal.js y libs/chart.umd.min.js.map; chart.umd.min.js cambio a
+  4.6.3.
+- No se modifico ningun archivo de vetsys-backend ni el esquema SQLite.
+- El servidor empaquetado conserva exactamente el SHA-256 de Fase 5
+  (FF6F15...), y la licencia Ed25519, el Hardware ID, los endpoints de
+  licencia, HTTP 402, RBAC, respaldos/restauracion y auditoria permanecen sin
+  cambios.
+- Prueba E2E con backend temporal aislado y licencia de prueba del equipo:
+  setup inicial, login ADMIN, config.html con pie legal visible, reportes con
+  Chart.js 4.6.3 y cero errores de consola.
+- La base real de %LOCALAPPDATA%\VetSys\Data y la tarea programada de
+  respaldo no fueron tocadas por la verificacion. Las carpetas temporales de
+  prueba se eliminaron o quedaron bajo %TEMP%\opencode.
+
+PENDIENTES RECOMENDADOS
+-----------------------
+- Firmar digitalmente el instalador con un certificado Authenticode para
+  evitar advertencias SmartScreen al distribuir la version final.
+- Antes de publicar el aviso de privacidad como documento definitivo, el
+  Responsable debe capturar sus datos reales de contacto en Configuracion y
+  validar el texto con su asesor legal conforme a su operacion.
+- Renovar la licencia antes de su fecha de expiracion y emitir una nueva si
+  cambia la placa base o el disco de sistema.
+- No distribuir licencias-dev/, private_key.pem ni archivos *.lic en los
+  paquetes de cliente.

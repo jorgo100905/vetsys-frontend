@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const licencia = await API.get('licencia/estado');
         if (licencia && !licencia.activa) {
-            window.location.href = 'activacion.html?v=20261215-fase5';
+            window.location.href = 'activacion.html?v=20261216-fase6';
             return;
         }
     } catch (error) {
@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const estado = await API.get('setup/estado');
         if (!estado.requiere_setup) {
-            window.location.href = 'login.html?v=20261215-fase5';
+            window.location.href = 'login.html?v=20261216-fase6';
             return;
         }
     } catch (error) {
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             await API.post('setup/inicializar', datos);
             alert('Configuración completada. Ahora inicia sesión con tu usuario administrador.');
-            window.location.href = 'login.html?v=20261215-fase5';
+            window.location.href = 'login.html?v=20261216-fase6';
         } catch (error) {
             mostrarError(error.message || 'No se pudo completar la configuración inicial.');
             boton.disabled = false;
